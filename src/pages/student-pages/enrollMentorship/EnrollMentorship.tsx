@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, AlertTriangle, CheckCircle, GraduationCap, Loader2 } from 'lucide-react';
 import { useMentorshipDetails } from '../../../services/student-roleService/mentorshipDetails.api';
 import { useJoinMentorship } from '../../../services/student-roleService/enrollMentorship';
+import { parseApiError } from '../../../services/errors';
 import type { MentorshipDetails } from '../../../types/student-role-types/studentMentorshipTypes';
 import Navbar from '../../../components/student-components/common/Navbar/Navbar';
 import Footer from '../../../components/student-components/common/Footer/Footer';
@@ -109,7 +110,7 @@ const EnrollMentorship = () => {
               <div>
                 <h2 className="text-lg font-semibold">Unable to load mentorship</h2>
                 <p className="mt-1 text-sm text-red-700">
-                  {detailsError instanceof Error ? detailsError.message : 'Unexpected error while loading mentorship details.'}
+                  {parseApiError(detailsError).message}
                 </p>
                 <Link
                   to="/mentorships"
@@ -203,9 +204,7 @@ const EnrollMentorship = () => {
               <div>
                 <h2 className="text-lg font-semibold">Enrollment Failed</h2>
                 <p className="mt-1 text-sm text-red-700">
-                  {joinMutation.error instanceof Error
-                    ? joinMutation.error.message
-                    : 'Something went wrong. Please try again.'}
+                  {parseApiError(joinMutation.error).message}
                 </p>
               </div>
             </div>

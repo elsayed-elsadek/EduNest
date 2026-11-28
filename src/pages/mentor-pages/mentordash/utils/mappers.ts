@@ -9,7 +9,6 @@ import type { Session } from '../../../../components/mentor-components/mentor-da
 import type { Review } from '../../../../components/mentor-components/mentor-dash-com/Reviews/Reviews.types';
 import type { SalesData } from '../../../../components/mentor-components/mentor-dash-com/SalesChart/SalesChart.types';
 import type { DashboardCardsData } from '../types';
-import logger from '../../../../utils/logger';
 
 export function isApiErrorResponse(res: unknown): res is { error: string } {
     if (res == null || typeof res !== 'object') return false;
@@ -70,8 +69,8 @@ export function extractCardsData(res: unknown): DashboardCardsData | null {
 export function mapSessions(raw: unknown): Session[] {
     const dataArray = extractSessionsData(raw);
 
+    // Empty lists are a normal dashboard state, not a warning condition.
     if (!Array.isArray(dataArray) || dataArray.length === 0) {
-        logger.warn('⚠️ No upcoming sessions data found');
         return [];
     }
 
@@ -82,8 +81,14 @@ export function mapSessions(raw: unknown): Session[] {
                 item.title ?? item.name ?? item.mentorshipTitle ?? 'Session'
             );
 
+            // CreateSessionDto uses `scheduledAt`; older payloads used
+            // `sessionStartDate`. Support both before falling back to date.
             const rawDateTime =
-                item.sessionStartDate ?? item.session_date ?? item.date ?? '';
+                item.scheduledAt ??
+                item.sessionStartDate ??
+                item.session_date ??
+                item.date ??
+                '';
             const fallbackId = `${title}-${String(rawDateTime)}`;
             const id = String(item.id ?? item.sessionId ?? fallbackId);
             let startTime = String(item.startTime ?? item.start ?? '');
@@ -123,21 +128,22 @@ export function mapSessions(raw: unknown): Session[] {
 export function mapReviews(raw: unknown): Review[] {
     const dataArray = extractReviewsData(raw);
 
+    // Empty lists are a normal dashboard state, not a warning condition.
     if (!Array.isArray(dataArray) || dataArray.length === 0) {
-        logger.warn('⚠️ No reviews data found');
         return [];
     }
 
     return dataArray
         .map((rawItem) => {
             const item = rawItem as Record<string, unknown>;
-            const studentName = String(item.studentName ?? 'Student');
-            const date = String(item.date ?? item.createdAt ?? item.reviewDate ?? '');
+            // Public review DTOs expose `userName`; local UI used `studentName`.
+            const studentName = String(item.userName ?? item.studentName ?? 'Student');
+            const date = String(item.createdAt ?? item.date ?? item.reviewDate ?? '');
             const id = String(item.id ?? `${studentName}-${date}`);
             
-            const courseTitle = String(item.courseTitle ?? item.mentorshipTitle ?? item.mentorShip ?? 'Course');
+            const courseTitle = String(item.mentorshipTitle ?? item.courseTitle ?? item.mentorShip ?? 'Course');
             const rating = Number(item.rating) || 0;
-            const comment = String(item.comment ?? item.feedBack ?? '');
+            const comment = String(item.feedback ?? item.feedBack ?? item.comment ?? '');
             const studentAvatar = item.studentAvatar ? String(item.studentAvatar) : undefined;
 
             return {
@@ -156,7 +162,6 @@ export function mapReviews(raw: unknown): Review[] {
 export function mapNotifications(raw: unknown): Notification[] {
     const dataArray = extractNotificationsData(raw);
     if (!Array.isArray(dataArray) || dataArray.length === 0) {
-        logger.warn('⚠️ No notifications data found');
         return [];
     }
 
@@ -201,7 +206,6 @@ export function mapRevenueChart(raw: unknown): SalesData[] {
     const dataArray = extractRevenueChartData(raw);
 
     if (!Array.isArray(dataArray) || dataArray.length === 0) {
-        logger.warn('⚠️ No revenue chart data found');
         return [];
     }
 

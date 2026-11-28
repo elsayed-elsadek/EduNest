@@ -1,10 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '../api';
-import type {
-  JoinMentorshipSuccessResponse,
-  JoinMentorshipErrorResponse,
-} from '../../types/student-role-types/studentMentorshipTypes';
+import { parseApiError } from '../errors';
+import type { JoinMentorshipSuccessResponse } from '../../types/student-role-types/studentMentorshipTypes';
 
 // ------------------------------------------------------------------
 // API Function
@@ -57,15 +55,10 @@ export const useJoinMentorship = (options?: UseJoinMentorshipOptions) => {
     },
 
     onError: (error: unknown) => {
-      const axiosError = error as {
-        response?: { data?: JoinMentorshipErrorResponse };
-        message?: string;
-      };
-
-      const backendMessage =
-        axiosError.response?.data?.errorMessages?.error ??
-        axiosError.message ??
-        'Failed to join mentorship. Please try again.';
+      // The api interceptor already normalizes EB-12 envelopes; parseApiError
+      // also covers services that throw the raw response body. Never surface
+      // axios technical text such as "Request failed with status code 500".
+      const backendMessage = parseApiError(error).message || 'Failed to join mentorship. Please try again.';
 
       toast.error(backendMessage);
       options?.onError?.(backendMessage);

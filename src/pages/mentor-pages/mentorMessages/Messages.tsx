@@ -16,6 +16,7 @@ interface OpenChatState {
 }
 
 const DIRECT_CHAT_UNAVAILABLE_MESSAGE = 'This conversation is unavailable.';
+const PENDING_DIRECT_CHAT_ID = 'pending-direct-chat';
 
 const Messages = () => {
   const location = useLocation();
@@ -27,11 +28,14 @@ const Messages = () => {
   const [showCreateRoom, setShowCreateRoom ] = useState(false);
   const [showRoomImage,  setShowRoomImage  ] = useState(false);
   const [directNavUnavailable, setDirectNavUnavailable] = useState(false);
+  const [pendingDirectChat, setPendingDirectChat] = useState<OpenChatState['openDirectChatWith'] | null>(null);
 
   useEffect(() => {
     const state = location.state as OpenChatState | null;
     if (!state?.openDirectChatWith) return;
-    if (direct.loading) return;
+    // The inbox starts empty. Deciding before it loads would clear the
+    // navigation state and strand a legitimate first-time conversation.
+    if (direct.loading || !direct.conversationsLoaded) return;
 
     const requestedEmail = state.openDirectChatWith.email.toLowerCase().trim();
     const existing = direct.chats.find(
@@ -42,25 +46,51 @@ const Messages = () => {
     if (existing) {
       setDirectNavUnavailable(false);
       direct.clearUnavailable();
+      direct.cancelPendingDirectChat();
+      setPendingDirectChat(null);
       setSelectedChatId(existing.id);
       direct.openConversation(existing);
     } else {
-      // No existing conversation: show the same generic unavailable state.
-      // Never build a conversation object or id from the email alone.
-      setDirectNavUnavailable(true);
-      direct.markUnavailable();
-      setSelectedChatId(null);
+      // The backend creates the conversation lazily on the first message.
+      // Keep the recipient visible and let the realtime event supply the id.
+      setDirectNavUnavailable(false);
+      direct.clearUnavailable();
+      direct.beginPendingDirectChat(requestedEmail);
+      setPendingDirectChat({ ...state.openDirectChatWith, email: requestedEmail });
+      setSelectedChatId(PENDING_DIRECT_CHAT_ID);
     }
 
     window.history.replaceState({}, '');
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.state, direct.loading]);
+  }, [location.state, direct.loading, direct.conversationsLoaded]);
+
+  useEffect(() => {
+    const resolved = direct.pendingResolvedChat;
+    if (!resolved) return;
+    setPendingDirectChat(null);
+    setSelectedChatId(resolved.id);
+    direct.clearPendingResolvedChat();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [direct.pendingResolvedChat, direct.clearPendingResolvedChat]);
 
   const chatList = activeTab === 'chats' ? direct.chats : room.rooms;
 
-  const activeItem: Chat | null = selectedChatId
-    ? chatList.find(c => c.id === selectedChatId) ?? null
-    : null;
+  const pendingChat: Chat | null = pendingDirectChat ? {
+    id: PENDING_DIRECT_CHAT_ID,
+    mode: 'direct',
+    userId: pendingDirectChat.email,
+    userName: pendingDirectChat.name,
+    userAvatar: pendingDirectChat.avatar,
+    lastMessage: '',
+    timestamp: '',
+    unreadCount: 0,
+  } : null;
+
+  const activeItem: Chat | null = selectedChatId === PENDING_DIRECT_CHAT_ID
+    ? pendingChat
+    : selectedChatId
+      ? chatList.find(c => c.id === selectedChatId) ?? null
+      : null;
 
   const messages = activeTab === 'chats' ? direct.messages  : room.messages;
   const myEmail  = activeTab === 'chats' ? direct.myEmail   : room.myEmail;
@@ -69,6 +99,8 @@ const Messages = () => {
   const handleSelectChat = (chatId: string) => {
     setDirectNavUnavailable(false);
     direct.clearUnavailable();
+    direct.cancelPendingDirectChat();
+    setPendingDirectChat(null);
     setSelectedChatId(chatId);
     if (activeTab === 'chats') {
       const chat = direct.chats.find(c => c.id === chatId);
@@ -84,10 +116,19 @@ const Messages = () => {
     setSelectedChatId(null);
     setDirectNavUnavailable(false);
     direct.clearUnavailable();
+    direct.cancelPendingDirectChat();
+    setPendingDirectChat(null);
   };
 
   const handleSendMessage = (content: string) => {
-    if (!content.trim() || !activeItem || direct.unavailable) return;
+    if (!content.trim() || direct.unavailable) return;
+    if (pendingDirectChat) {
+      // First message: the backend creates the conversation and echoes its real
+      // id on /user/queue/messages. No local conversation is invented.
+      direct.sendMessage(pendingDirectChat.email, content);
+      return;
+    }
+    if (!activeItem) return;
     if (activeTab === 'chats') {
       // A real conversation id must exist before sending; email alone is not
       // a substitute for a conversation identifier.
@@ -102,6 +143,8 @@ const Messages = () => {
     setSelectedChatId(null);
     setDirectNavUnavailable(false);
     direct.clearUnavailable();
+    direct.cancelPendingDirectChat();
+    setPendingDirectChat(null);
   };
 
   const handleDeleteRoom = async () => {

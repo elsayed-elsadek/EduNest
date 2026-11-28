@@ -17,16 +17,21 @@ const {
   emptyStateMock: vi.fn(),
   directMock: {
     loading: false,
-    chats: [] as unknown[],
+    conversationsLoaded: true,
+    chats: [] as Chat[],
     messages: [] as unknown[],
     myEmail: 'mentor@example.com',
     unavailable: false,
+    pendingResolvedChat: null as Chat | null,
     openConversation: vi.fn(),
     sendMessage: vi.fn(),
     handleEditMessage: vi.fn(),
     handleDeleteMessage: vi.fn(),
     markUnavailable: vi.fn(),
     clearUnavailable: vi.fn(),
+    beginPendingDirectChat: vi.fn(),
+    cancelPendingDirectChat: vi.fn(),
+    clearPendingResolvedChat: vi.fn(),
     refetchConversations: vi.fn(),
   },
   roomMock: {
@@ -86,39 +91,75 @@ const EXISTING_CHAT: Chat = {
   conversationId: 'conv-uuid',
 };
 
+type WindowProps = {
+  chat: Chat;
+  unavailable: boolean;
+  onSendMessage: (content: string) => void;
+};
+
+const lastWindowProps = (): WindowProps =>
+  chatWindowMock.mock.calls.at(-1)?.[0] as WindowProps;
+
 beforeEach(() => {
+  vi.clearAllMocks();
   locationMock.state = null;
   directMock.loading = false;
+  directMock.conversationsLoaded = true;
   directMock.chats = [];
   directMock.messages = [];
   directMock.unavailable = false;
   directMock.myEmail = 'mentor@example.com';
+  directMock.pendingResolvedChat = null;
   roomMock.loading = false;
   roomMock.rooms = [];
   roomMock.messages = [];
 });
 
-describe('INT-04 Batch 2 — mentor Messages direct navigation', () => {
-  it('shows the generic unavailable state instead of fabricating a virtual chat', () => {
+describe('mentor Messages direct navigation', () => {
+  it('opens a pending first-time chat and sends the first message to the recipient', () => {
     locationMock.state = {
-      openDirectChatWith: { email: 'new@example.com', name: 'Unknown Student' },
+      openDirectChatWith: {
+        email: '  NEW@Example.com  ',
+        name: 'New Student',
+        avatar: '/avatars/new.png',
+      },
     };
 
     render(<Messages />);
 
-    expect(directMock.markUnavailable).toHaveBeenCalledTimes(1);
+    expect(directMock.beginPendingDirectChat).toHaveBeenCalledWith('new@example.com');
+    expect(directMock.markUnavailable).not.toHaveBeenCalled();
     expect(directMock.openConversation).not.toHaveBeenCalled();
-    expect(screen.getByText('This conversation is unavailable.')).toBeInTheDocument();
-    expect(chatWindowMock).not.toHaveBeenCalled();
+    expect(screen.queryByText('This conversation is unavailable.')).not.toBeInTheDocument();
 
-    const listProps = chatListMock.mock.calls.at(-1)?.[0] as {
-      chats: Chat[];
-      selectedChatId: string | null;
+    const windowProps = lastWindowProps();
+    expect(windowProps.chat).toMatchObject({
+      id: 'pending-direct-chat',
+      mode: 'direct',
+      userId: 'new@example.com',
+      userName: 'New Student',
+    });
+    expect(windowProps.unavailable).toBe(false);
+
+    act(() => { windowProps.onSendMessage('first hello'); });
+    expect(directMock.sendMessage).toHaveBeenCalledWith('new@example.com', 'first hello');
+  });
+
+  it('waits for the conversation list before deciding the chat is new', () => {
+    locationMock.state = {
+      openDirectChatWith: { email: 'new@example.com', name: 'New Student' },
     };
-    expect(listProps.chats).toEqual([]);
-    expect(listProps.selectedChatId).toBeNull();
-    expect(JSON.stringify(listProps)).not.toContain('direct-new-');
-    expect(JSON.stringify(listProps)).not.toContain('new@example.com');
+    directMock.conversationsLoaded = false;
+
+    const { rerender } = render(<Messages />);
+
+    expect(directMock.beginPendingDirectChat).not.toHaveBeenCalled();
+    expect(directMock.markUnavailable).not.toHaveBeenCalled();
+
+    directMock.conversationsLoaded = true;
+    rerender(<Messages />);
+
+    expect(directMock.beginPendingDirectChat).toHaveBeenCalledWith('new@example.com');
   });
 
   it('opens an existing conversation and keeps messaging functional', () => {
@@ -131,20 +172,26 @@ describe('INT-04 Batch 2 — mentor Messages direct navigation', () => {
 
     expect(directMock.markUnavailable).not.toHaveBeenCalled();
     expect(directMock.clearUnavailable).toHaveBeenCalled();
+    expect(directMock.beginPendingDirectChat).not.toHaveBeenCalled();
     expect(directMock.openConversation).toHaveBeenCalledWith(EXISTING_CHAT);
     expect(screen.queryByText('This conversation is unavailable.')).not.toBeInTheDocument();
 
-    const windowProps = chatWindowMock.mock.calls.at(-1)?.[0] as {
-      chat: Chat;
-      unavailable: boolean;
-      onSendMessage: (content: string) => void;
-    };
+    const windowProps = lastWindowProps();
     expect(windowProps.chat).toBe(EXISTING_CHAT);
     expect(windowProps.unavailable).toBe(false);
-    expect(JSON.stringify(chatWindowMock.mock.calls)).not.toContain('direct-new-');
 
     act(() => { windowProps.onSendMessage('hello student'); });
     expect(directMock.sendMessage).toHaveBeenCalledWith(EXISTING_CHAT.userId, 'hello student');
+  });
+
+  it('switches to the real conversation id when the first message is echoed back', () => {
+    directMock.chats = [EXISTING_CHAT];
+    directMock.pendingResolvedChat = EXISTING_CHAT;
+
+    render(<Messages />);
+
+    expect(lastWindowProps().chat).toBe(EXISTING_CHAT);
+    expect(directMock.clearPendingResolvedChat).toHaveBeenCalledTimes(1);
   });
 
   it('passes the hook unavailable state to ChatWindow for history failures', () => {

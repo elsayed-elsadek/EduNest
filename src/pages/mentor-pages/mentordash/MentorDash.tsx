@@ -126,7 +126,17 @@ const MentorDash: React.FC = () => {
         )}
 
         <div className="space-y-6">
-          {loading ? (
+          {error ? (
+            /* A failed dashboard response is not the same as an empty account. */
+            <div className="p-12 text-center bg-white dark:bg-zinc-900 rounded-2xl border border-gray-100 dark:border-zinc-800 shadow-sm">
+              <p className="font-semibold text-gray-800 dark:text-gray-200">
+                Dashboard data could not be loaded.
+              </p>
+              <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
+                Retry with the button above. If it keeps failing, the backend request needs attention.
+              </p>
+            </div>
+          ) : loading ? (
             /* ── Loading state ─────────────────────────────────────────────── */
             <div className="flex flex-col items-center justify-center gap-4 py-20 bg-white dark:bg-zinc-900 rounded-2xl border border-gray-100 dark:border-zinc-800 shadow-sm">
               <div className="relative w-12 h-12">

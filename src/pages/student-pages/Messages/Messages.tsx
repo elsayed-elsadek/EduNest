@@ -99,7 +99,7 @@ const Messages: FC = () => {
       setDirectNavUnavailable(false);
       direct.clearUnavailable();
       direct.beginPendingDirectChat(requestedEmail);
-      setPendingDirectChat(state.openDirectChatWith);
+      setPendingDirectChat({ ...state.openDirectChatWith, email: requestedEmail });
       setSelectedChatId(PENDING_DIRECT_CHAT_ID);
     }
 
