@@ -3,6 +3,8 @@ import { CheckCircle, Award, AlertCircle, Download, MessageSquare, Link as LinkI
 import { getAssetUrl } from '../../../../config/env';
 import ContentTypeBadge from '../../../../components/common/ContentTypeBadge';
 import type { StudentTaskDetails } from '../../../../services/student-roleService/submitTask';
+import FileViewer from '../../../../components/common/FileViewer';
+import { isValidFileResourceId } from '../../../../services/fileApi';
 import { buildFullFileUrl } from '../../../../utils/fileUrl';
 import { isSafeExternalUrl } from '../../../../utils/safeExternalUrl';
 
@@ -11,7 +13,13 @@ interface StudentSubmissionStatusProps {
 }
 
 const StudentSubmissionStatus = ({ taskDetails }: StudentSubmissionStatusProps) => {
-  if (!taskDetails.submissionStatus || taskDetails.submissionStatus === 'NOT_SUBMITTED') {
+  const submissionId = taskDetails.submissionId;
+
+  if (
+    !taskDetails.submissionStatus ||
+    taskDetails.submissionStatus === 'NOT_SUBMITTED' ||
+    !isValidFileResourceId(submissionId)
+  ) {
     return (
       <div className="bg-white rounded-3xl p-6 shadow-lg">
         <h3 className="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
@@ -108,9 +116,13 @@ const StudentSubmissionStatus = ({ taskDetails }: StudentSubmissionStatusProps) 
                 <Download className="w-4 h-4 text-slate-600" />
                 <div className="flex-1">
                   <p className="text-sm text-slate-500">Submitted File</p>
-                  <p className="text-sm text-slate-600">
-                    Submitted file preview is unavailable until the backend exposes a submission identifier.
-                  </p>
+                </div>
+              </div>
+
+              <div>
+                {/* Inline preview */}
+                <div className="mt-2">
+                  <FileViewer resource={{ kind: 'task-submission', submissionId }} height="h-[300px]" />
                 </div>
               </div>
             </div>
@@ -145,7 +157,7 @@ const StudentSubmissionStatus = ({ taskDetails }: StudentSubmissionStatusProps) 
                 {/* Inline preview */}
                 <div className="mt-2 border-l-4 border-slate-200 pl-3">
                   <p className="text-xs text-slate-500 mb-2 font-medium">File Preview</p>
-                  <p className="text-xs text-slate-600">Submitted file preview is unavailable until the backend exposes a submission identifier.</p>
+                  <FileViewer resource={{ kind: 'task-submission', submissionId }} height="h-[250px]" />
                 </div>
               </div>
             </div>

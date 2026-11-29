@@ -60,6 +60,7 @@ export const submitTask = async (
 
 export interface StudentTaskDetails {
   taskId: number;
+  submissionId: string | null;
   taskTitle: string;
   points: number;
   dueAt: string | null;
