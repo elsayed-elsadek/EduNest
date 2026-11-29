@@ -60,6 +60,13 @@ const AddAssignmentModal: FC<AddAssignmentModalProps> = ({ weekId, editingItem, 
         onSuccess({ type: 'assignment', title: title.trim(), isDraft: true, id: editingItem.id });
       } else {
         // Create mode - pass file if selected
+        if (attachmentFile) {
+          const validation = validateUpload(attachmentFile, 'task-attachment');
+          if (!validation.valid) {
+            toast.error(validation.error ?? 'Invalid file.');
+            return;
+          }
+        }
         await createTaskApi({
           title: title.trim(),
           weekId,

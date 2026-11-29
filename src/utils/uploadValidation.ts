@@ -141,7 +141,11 @@ export function validateUpload(file: File | null | undefined, surface: UploadSur
 export function getAcceptAttribute(surface: UploadSurface): string {
   const rule = RULES[surface];
   const exts = rule.allowedExtensions.map((e) => '.' + e).join(',');
-  const mimes = Array.from(new Set(Object.values(rule.mimeByExtension).flat()))
+  const mimes = Array.from(
+    new Set(
+      rule.allowedExtensions.flatMap((ext) => rule.mimeByExtension[ext] ?? [])
+    )
+  )
     .filter((m) => m && m !== 'application/octet-stream')
     .join(',');
   return `${mimes},${exts}`;

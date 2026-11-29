@@ -174,6 +174,11 @@ const EditMentorship: FC = () => {
       await updateMentorship(mentorshipId, payload);
 
       if (formData.coverImageFile) {
+        const validation = validateUpload(formData.coverImageFile, 'mentorship-cover');
+        if (!validation.valid) {
+          toast.error(validation.error ?? 'Invalid file.');
+          return;
+        }
         await changeMentorshipCoverImage(mentorshipId, formData.coverImageFile);
       }
 

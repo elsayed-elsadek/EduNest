@@ -40,6 +40,13 @@ const AddProjectModal: FC<AddProjectModalProps> = ({ weekId, editingItem, onClos
     }
     setSubmitting(true);
     try {
+      if (attachmentFile) {
+        const validation = validateUpload(attachmentFile, 'project-attachment');
+        if (!validation.valid) {
+          toast.error(validation.error ?? 'Invalid file.');
+          return;
+        }
+      }
       if (editingItem && editingItem.id) {
         // Update mode
         const payload: UpdateProjectPayload = {

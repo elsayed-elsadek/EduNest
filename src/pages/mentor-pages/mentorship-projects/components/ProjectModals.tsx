@@ -84,6 +84,11 @@ export const EditProjectModal: React.FC<EditProjectModalProps> = ({ project, isO
       formPayload.append('req', JSON.stringify(formattedData));
       
       if (file) {
+        const validation = validateUpload(file, 'project-attachment');
+        if (!validation.valid) {
+          toast.error(validation.error ?? 'Invalid file.');
+          return;
+        }
         formPayload.append('file', file);
       }
 

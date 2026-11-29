@@ -62,6 +62,14 @@ const ProjectSubmission = ({ projectId }: ProjectSubmissionProps) => {
       return;
     }
 
+    if (file) {
+      const validation = validateUpload(file, 'project-submission');
+      if (!validation.valid) {
+        toast.error(validation.error ?? 'Invalid file.');
+        return;
+      }
+    }
+
     setIsSubmitting(true);
     try {
       const payload = {

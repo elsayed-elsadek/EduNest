@@ -130,6 +130,13 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({ isOpen, onClose, taskId, 
                 attachmentUrl: attachmentUrl.trim() || undefined
             };
 
+            if (file) {
+                const validation = validateUpload(file, 'task-attachment');
+                if (!validation.valid) {
+                    toast.error(validation.error ?? 'Invalid file.');
+                    return;
+                }
+            }
             await updateTask(taskId, payload, file || undefined);
 
             toast.success('Task updated successfully');

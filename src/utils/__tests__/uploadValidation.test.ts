@@ -92,5 +92,32 @@ describe('uploadValidation', () => {
 
   it('getAcceptAttribute returns a string', () => {
     expect(typeof getAcceptAttribute('profile-avatar')).toBe('string');
+    expect(getAcceptAttribute('chatroom-avatar')).not.toContain('webp');
+  });
+
+  it('rejects executables and scripts', () => {
+    expect(validateUpload(makeFile('a.exe', 100, 'application/x-msdownload'), 'task-attachment').valid).toBe(false);
+    expect(validateUpload(makeFile('a.sh', 100, 'application/x-sh'), 'task-attachment').valid).toBe(false);
+    expect(validateUpload(makeFile('a.js', 100, 'text/javascript'), 'task-submission').valid).toBe(false);
+  });
+
+  it('rejects unsupported MIME with allowed-looking extension', () => {
+    expect(validateUpload(makeFile('a.pdf', 100, 'text/html'), 'task-attachment').valid).toBe(false);
+  });
+
+  it('rejects empty file object', () => {
+    expect(validateUpload(makeFile('a.pdf', 0, 'application/pdf'), 'task-attachment').valid).toBe(false);
+  });
+
+  it('rejects missing extension', () => {
+    expect(validateUpload(makeFile('file', 100, 'application/pdf'), 'task-attachment').valid).toBe(false);
+  });
+
+  it('applies correct per-surface rules', () => {
+    const webp = makeFile('a.webp', 100, 'image/webp');
+    expect(validateUpload(webp, 'profile-avatar').valid).toBe(true);
+    expect(validateUpload(webp, 'mentorship-cover').valid).toBe(true);
+    expect(validateUpload(webp, 'chatroom-avatar').valid).toBe(false);
+    expect(validateUpload(makeFile('a.pdf', 100, 'application/pdf'), 'profile-avatar').valid).toBe(false);
   });
 });

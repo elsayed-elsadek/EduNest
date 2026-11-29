@@ -63,6 +63,14 @@ const AssignmentSubmission = ({ taskId }: AssignmentSubmissionProps) => {
       return;
     }
 
+    if (file) {
+      const validation = validateUpload(file, 'task-submission');
+      if (!validation.valid) {
+        toast.error(validation.error ?? 'Invalid file.');
+        return;
+      }
+    }
+
     setIsSubmitting(true);
     try {
       const payload = {
