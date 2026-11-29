@@ -104,7 +104,7 @@ export interface TaskStatistics {
 }
 
 export interface TaskSubmissionItem {
-  submissionId: number;
+  submissionId: string;
   taskId: number;
   studentId: number;
   studentFullName: string;
@@ -335,7 +335,7 @@ export const getTaskStatistics = async (
 // ─── GRADE ───────────────────────────────────────────────────────
 
 export const gradeTaskSubmission = async (
-  submissionId: number,
+  submissionId: string,
   payload: GradePayload
 ): Promise<unknown> => {
 

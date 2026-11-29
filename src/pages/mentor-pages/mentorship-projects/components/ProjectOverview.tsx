@@ -2,12 +2,14 @@ import React from 'react';
 import { buildFullFileUrl } from '../../../../utils/fileUrl';
 import type { ProjectStatistics } from '../../../../services/projectService';
 import FileViewer from '../../../../components/common/FileViewer';
+import { isValidFileResourceId } from '../../../../services/fileApi';
 
 type Props = {
   stats: ProjectStatistics | null;
+  projectId?: string | number;
 };
 
-export const ProjectOverview: React.FC<Props> = ({ stats }) => {
+export const ProjectOverview: React.FC<Props> = ({ stats, projectId }) => {
   if (!stats) return null;
 
   const hasOverview = Boolean(
@@ -54,10 +56,16 @@ export const ProjectOverview: React.FC<Props> = ({ stats }) => {
             <div className="space-y-2">
               <p className="text-sm font-semibold text-emerald-700">Attachment</p>
               <div className="h-[320px]">
-                <FileViewer
-                  url={buildFullFileUrl(stats.uploadedAttachmentPath)}
-                  height="h-[250px]"
-                />
+                {isValidFileResourceId(projectId) ? (
+                  <FileViewer
+                    resource={{ kind: 'project-attachment', projectId }}
+                    height="h-[250px]"
+                  />
+                ) : (
+                  <div className="p-4 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg">
+                    This file is not available in the viewer yet.
+                  </div>
+                )}
               </div>
             </div>
           )}

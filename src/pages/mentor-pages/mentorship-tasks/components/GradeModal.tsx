@@ -4,6 +4,7 @@ import { X, Send, Award, Paperclip, AlertCircle, Star } from 'lucide-react';
 import FileViewer from '../../../../components/common/FileViewer';
 import { resolveFirstFileUrl, buildFullFileUrl } from '../../../../utils/fileUrl';
 import type { GradePayload } from '../../../../services/mentorshipsContent/task';
+import { isValidFileResourceId } from '../../../../services/fileApi';
 import { gradeTaskSubmission } from '../../../../services/mentorshipsContent/task';
 import toast from 'react-hot-toast';
 import type { GradeModalProps } from './types';
@@ -33,7 +34,7 @@ const GradeModal: FC<GradeModalProps> = ({ submission, maxPoints, onClose, onGra
                 feedback: feedback.trim() || undefined,
             };
             await gradeTaskSubmission(submission.submissionId, payload);
-            toast.success('Graded successfully! ✨');
+            toast.success('Graded successfully! ');
             onGraded();
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         } catch (err: any) {
@@ -99,9 +100,14 @@ const GradeModal: FC<GradeModalProps> = ({ submission, maxPoints, onClose, onGra
                 </div>
 
                 {/* Inline preview - تعديل الارتفاع إلى h-[200px] لتقليل الطول العام */}
-                {resolveFirstFileUrl(submission.fileUrl, submission.uploadedFilePath) && (
+                {isValidFileResourceId(submission.submissionId) && submission.uploadedFilePath && (
                     <div className="px-6 pb-1">
-                        <FileViewer url={resolveFirstFileUrl(submission.fileUrl, submission.uploadedFilePath)} height="h-[150px]" />
+                        <FileViewer resource={{ kind: 'task-submission', submissionId: submission.submissionId }} height="h-[150px]" />
+                    </div>
+                )}
+                {!submission.uploadedFilePath && resolveFirstFileUrl(submission.fileUrl) && (
+                    <div className="px-6 pb-1">
+                        <FileViewer url={resolveFirstFileUrl(submission.fileUrl)} height="h-[150px]" />
                     </div>
                 )}
 
@@ -109,12 +115,13 @@ const GradeModal: FC<GradeModalProps> = ({ submission, maxPoints, onClose, onGra
                 <div className="px-6 py-3 space-y-3.5">
                     {/* Score */}
                     <div>
-                        <label className="block text-sm font-semibold text-gray-700 mb-2">
+                        <label htmlFor="grade-score" className="block text-sm font-semibold text-gray-700 mb-2">
                             Score
                             <span className="text-gray-400 font-normal ml-1">(max {maxPoints})</span>
                         </label>
                         <div className="relative">
                             <input
+                                id="grade-score"
                                 type="number"
                                 min={0}
                                 max={maxPoints}
@@ -129,8 +136,9 @@ const GradeModal: FC<GradeModalProps> = ({ submission, maxPoints, onClose, onGra
 
                     {/* Feedback - تقليص عدد الأسطر إلى rows={2} لتوفير مساحة عمودية */}
                     <div>
-                        <label className="block text-sm font-semibold text-gray-700 mb-2">Feedback</label>
+                        <label htmlFor="grade-feedback" className="block text-sm font-semibold text-gray-700 mb-2">Feedback</label>
                         <textarea
+                            id="grade-feedback"
                             rows={2}
                             value={feedback}
                             onChange={(e) => setFeedback(e.target.value)}

@@ -145,7 +145,7 @@ const submitGrade = async () => {
         
         <ProjectStatsCards stats={stats} />
         {/* Project Overview */}
-        <ProjectOverview stats={stats} />
+        <ProjectOverview stats={stats} projectId={projectId} />
 
 
         {/* Submissions Table Container */}
