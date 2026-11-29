@@ -10,6 +10,7 @@ import DashLayout from '../../../components/layout/Dash-layout';
 import { useNavigate, useParams } from 'react-router-dom';
 import type { TaskSubmissionItem } from '../../../services/mentorshipsContent/task';
 import { useTaskDetail } from '../../../hooks/useTaskDetail';
+import { isValidFileResourceId } from '../../../services/fileApi';
 import GradeModal from './components/GradeModal';
 import EditTaskModal from './components/EditTaskModal';
 import FileViewer from '../../../components/common/FileViewer';
@@ -205,10 +206,16 @@ const TaskDetail: FC = () => {
                                 <div className="space-y-2">
                                     <p className="text-sm font-semibold text-emerald-700"> Attachment File</p>
                                     <div className="h-[320px]">
-                                        <FileViewer
-                                            url={buildFullFileUrl(uploadedAttachmentPath)}
-                                            height="h-[250px]"
-                                        />
+                                        {isValidFileResourceId(taskId) ? (
+                                            <FileViewer
+                                                resource={{ kind: 'task-attachment', taskId }}
+                                                height="h-[250px]"
+                                            />
+                                        ) : (
+                                            <div className="p-4 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg">
+                                                This file is not available in the viewer yet.
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
                             )}

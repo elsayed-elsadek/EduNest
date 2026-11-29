@@ -1,11 +1,9 @@
-import { FileText, Calendar, Clock, Award, Download, Eye, ExternalLink } from 'lucide-react';
+import { FileText, Calendar, Clock, Award, ExternalLink } from 'lucide-react';
 import { getAssetUrl } from '../../../../config/env';
 import type { StudentTaskDetails } from '../../../../services/student-roleService/submitTask';
 import FileViewer from '../../../../components/common/FileViewer';
-import toast from 'react-hot-toast';
-import { fetchWithTimeout } from '../../../../utils/fetchWithTimeout';
-import logger from '../../../../utils/logger';
-import { isSafeExternalUrl, openExternalUrl } from '../../../../utils/safeExternalUrl';
+import { isValidFileResourceId } from '../../../../services/fileApi';
+import { isSafeExternalUrl } from '../../../../utils/safeExternalUrl';
 
 interface AssimentDetailsPanelProps {
   taskDetails: StudentTaskDetails;
@@ -22,8 +20,10 @@ const AssimentDetailsPanel = ({ taskDetails }: AssimentDetailsPanelProps) => {
   };
 
   // Separate functions for file and link
-  const getFileUrl = () => buildUrl(taskDetails?.uploadedAttachmentPath);
   const getLinkUrl = () => buildUrl(taskDetails?.attachmentUrl);
+  const hasFile = !!taskDetails?.uploadedAttachmentPath;
+  const hasLink = !!taskDetails?.attachmentUrl;
+  const hasValidTaskId = isValidFileResourceId(taskDetails?.taskId);
 
   return (
     <div className="bg-white rounded-3xl p-6 shadow-lg">
@@ -86,7 +86,7 @@ const AssimentDetailsPanel = ({ taskDetails }: AssimentDetailsPanelProps) => {
         </div>
         
         {/* Resources Section */}
-        {(getFileUrl() || getLinkUrl()) && (
+        {(hasFile || hasLink) && (
           <div className="mt-6">
             <h4 className="font-semibold text-slate-800 mb-3">Resources</h4>
             <div className="space-y-3">
@@ -114,64 +114,27 @@ const AssimentDetailsPanel = ({ taskDetails }: AssimentDetailsPanelProps) => {
               )}
 
               {/* File Resource */}
-              {getFileUrl() && (
+              {hasFile && (
                 <div className="flex flex-col p-4 bg-slate-50 rounded-xl gap-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <FileText className="w-5 h-5 text-slate-600" />
-                      <div>
-                        <p className="text-sm font-semibold text-slate-800">File</p>
-                        <p className="text-xs text-slate-500">Mentor provided file</p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={async (e) => {
-                          e.preventDefault();
-                          const url = getFileUrl();
-                          if (!url) return;
-                          try {
-                            if (!isSafeExternalUrl(url)) throw new Error('Invalid download URL');
-                            const toastId = toast.loading('Starting download...');
-                            const response = await fetchWithTimeout(url);
-                            if (!response.ok) throw new Error('File fetch failed');
-                            const blob = await response.blob();
-                            const objectUrl = URL.createObjectURL(blob);
-                            const a = document.createElement('a');
-                            a.href = objectUrl;
-                            const filename = url.split('/').pop() || 'assignment-file';
-                            a.download = filename;
-                            document.body.appendChild(a);
-                            a.click();
-                            document.body.removeChild(a);
-                            URL.revokeObjectURL(objectUrl);
-                            toast.success('Download complete', { id: toastId });
-                          } catch (err) {
-                            logger.error('Force download failed:', err);
-                            toast.error('Direct download unavailable, opening file...');
-                            openExternalUrl(url);
-                          }
-                        }}
-                        className="flex items-center gap-1.5 text-sm bg-white border border-slate-200 px-3 py-1.5 rounded-lg hover:bg-slate-50 text-slate-700 font-medium transition-colors"
-                      >
-                        <Download className="w-4 h-4" />
-                        Download
-                      </button>
-                      <a
-                        href={isSafeExternalUrl(getFileUrl()) ? getFileUrl() : undefined}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center gap-1.5 text-sm bg-[var(--primary-500)] text-white px-3 py-1.5 rounded-lg hover:bg-[var(--primary-dark)] font-medium transition-colors"
-                      >
-                        <Eye className="w-4 h-4" />
-                        View File
-                      </a>
+                  <div className="flex items-center gap-2">
+                    <FileText className="w-5 h-5 text-slate-600" />
+                    <div>
+                      <p className="text-sm font-semibold text-slate-800">File</p>
+                      <p className="text-xs text-slate-500">Mentor provided file</p>
                     </div>
                   </div>
 
                   <div className="w-full">
-                    <FileViewer url={getFileUrl()} height="h-[300px]" />
+                    {hasValidTaskId ? (
+                      <FileViewer
+                        resource={{ kind: 'task-attachment', taskId: taskDetails.taskId }}
+                        height="h-[300px]"
+                      />
+                    ) : (
+                      <div className="p-4 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg">
+                        This file is not available in the viewer yet.
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -180,7 +143,7 @@ const AssimentDetailsPanel = ({ taskDetails }: AssimentDetailsPanelProps) => {
         )}
 
         {/* No resources message */}
-        {!getFileUrl() && !getLinkUrl() && (
+        {!hasFile && !hasLink && (
           <div className="flex flex-col p-4 bg-slate-50 rounded-xl gap-2 mt-4 text-sm text-slate-600">
             <div className="flex items-center gap-2">
               <FileText className="w-5 h-5 text-slate-400" />

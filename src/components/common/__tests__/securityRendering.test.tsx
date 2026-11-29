@@ -5,13 +5,33 @@ import { createElement } from 'react';
 import FileViewer from '../FileViewer';
 import { MessageBubble } from '../ChatbotWidget/ChatbotWidget';
 
-const { convertToHtml } = vi.hoisted(() => ({
+const { convertToHtml, getPrivateFileBlob } = vi.hoisted(() => ({
   convertToHtml: vi.fn(),
+  getPrivateFileBlob: vi.fn(),
 }));
 
 vi.mock('mammoth', () => ({
   default: { convertToHtml },
 }));
+
+vi.mock('../../../services/privateFileTransport', () => {
+  class PrivateFileRequestError extends Error {
+    readonly status: number;
+    readonly details?: Record<string, unknown>;
+
+    constructor(status: number, message: string, details?: Record<string, unknown>) {
+      super(message);
+      this.name = 'PrivateFileRequestError';
+      this.status = status;
+      this.details = details;
+    }
+  }
+
+  return {
+    getPrivateFileBlob: (...args: unknown[]) => getPrivateFileBlob(...args),
+    PrivateFileRequestError,
+  };
+});
 
 afterEach(() => {
   cleanup();
@@ -72,18 +92,18 @@ describe('DOCX preview rendering', () => {
         <a href="javascript:alert(1)">Unsafe link</a>
         <a href="https://example.com">Safe link</a>`,
     });
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({
-        ok: true,
-        arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)),
+    getPrivateFileBlob.mockResolvedValue(
+      new Blob([new Uint8Array(8)], {
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       }),
     );
 
-    const { container } = render(<FileViewer url="https://files.example/document.docx" />);
+    const resource = { kind: 'project-submission' as const, submissionId: 1 };
+    const { container } = render(<FileViewer resource={resource} />);
 
     expect(await screen.findByRole('heading', { name: 'Document title' })).toBeTruthy();
     await waitFor(() => expect(convertToHtml).toHaveBeenCalled());
+    expect(getPrivateFileBlob).toHaveBeenCalledWith(resource, { mode: 'preview' });
 
     expect(container.querySelector('script, [onclick]')).toBeNull();
     expect(container.querySelector('ul li')?.textContent).toBe('List item');

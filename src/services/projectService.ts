@@ -65,7 +65,7 @@ export const getProjectDashboard = async (
 };
 
 export interface TaskSubmission {
-  submissionId: number;
+  submissionId: string;
   projectId: number;
   studentId: number;
   studentFullName: string;
