@@ -6,13 +6,20 @@ import { buildFullFileUrl } from '../../../../../utils/fileUrl';
 import { isSafeExternalUrl } from '../../../../../utils/safeExternalUrl';
 import type { StudentProjectDetails } from '../../../../../services/student-roleService/submitProject';
 import FileViewer from '../../../../../components/common/FileViewer';
+import { isValidFileResourceId } from '../../../../../services/fileApi';
 
 interface ProjectSubmissionStatusProps {
   projectDetails: StudentProjectDetails;
 }
 
 const ProjectSubmissionStatus = ({ projectDetails }: ProjectSubmissionStatusProps) => {
-  if (!projectDetails.submissionStatus || projectDetails.submissionStatus === 'NOT_SUBMITTED') {
+  const submissionId = projectDetails.submissionId;
+
+  if (
+    !projectDetails.submissionStatus ||
+    projectDetails.submissionStatus === 'NOT_SUBMITTED' ||
+    !isValidFileResourceId(submissionId)
+  ) {
     return (
       <div className="bg-white rounded-3xl p-6 shadow-lg">
         <h3 className="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
@@ -37,13 +44,13 @@ const ProjectSubmissionStatus = ({ projectDetails }: ProjectSubmissionStatusProp
 
   // Get both submission types
   const submissionUrl = studentSubmission.fileUrl ? buildFullFileUrl(studentSubmission.fileUrl) : '';
-  const uploadedFilePath = studentSubmission.uploadedFilePath ? buildFullFileUrl(studentSubmission.uploadedFilePath) : '';
-  
+  const hasUploadedFile = !!studentSubmission.uploadedFilePath;
+
   // Check if both or single submissions exist
-  const hasBothSubmissions = submissionUrl && uploadedFilePath;
-  const hasUrlOnly = submissionUrl && !uploadedFilePath;
-  const hasFileOnly = uploadedFilePath && !submissionUrl;
-  const hasNoSubmission = !submissionUrl && !uploadedFilePath;
+  const hasBothSubmissions = !!submissionUrl && hasUploadedFile;
+  const hasUrlOnly = !!submissionUrl && !hasUploadedFile;
+  const hasFileOnly = hasUploadedFile && !submissionUrl;
+  const hasNoSubmission = !submissionUrl && !hasUploadedFile;
 
   return (
     <div className="bg-white rounded-3xl p-6 shadow-lg">
@@ -102,16 +109,14 @@ const ProjectSubmissionStatus = ({ projectDetails }: ProjectSubmissionStatusProp
                 <Download className="w-4 h-4 text-slate-600" />
                 <div className="flex-1">
                   <p className="text-sm text-slate-500">Submitted File</p>
-                  <a href={isSafeExternalUrl(uploadedFilePath) ? uploadedFilePath : undefined} target="_blank" rel="noopener noreferrer" className="text-[var(--primary-500)] hover:text-[var(--primary-dark)] font-medium underline">
-                    View Your submission
-                  </a>
+                  <span className="text-[var(--primary-500)] font-medium">Submitted file</span>
                 </div>
               </div>
 
               <div>
                 {/* Inline preview */}
                 <div className="mt-2">
-                  <FileViewer url={uploadedFilePath} height="h-[300px]" />
+                  <FileViewer resource={{ kind: 'project-submission', submissionId }} height="h-[300px]" />
                 </div>
               </div>
             </div>
@@ -139,16 +144,14 @@ const ProjectSubmissionStatus = ({ projectDetails }: ProjectSubmissionStatusProp
                   <Download className="w-4 h-4 text-slate-600 shrink-0" />
                   <div className="flex-1 min-w-0">
                     <p className="text-xs text-slate-500 font-medium">File</p>
-                    <a href={isSafeExternalUrl(uploadedFilePath) ? uploadedFilePath : undefined} target="_blank" rel="noopener noreferrer" className="text-[var(--primary-500)] hover:text-[var(--primary-dark)] font-medium underline text-sm">
-                      View File
-                    </a>
+                    <span className="text-[var(--primary-500)] font-medium text-sm">Submitted file</span>
                   </div>
                 </div>
 
                 {/* Inline preview */}
                 <div className="mt-2 border-l-4 border-slate-200 pl-3">
                   <p className="text-xs text-slate-500 mb-2 font-medium">File Preview</p>
-                  <FileViewer url={uploadedFilePath} height="h-[250px]" />
+                  <FileViewer resource={{ kind: 'project-submission', submissionId }} height="h-[250px]" />
                 </div>
               </div>
             </div>

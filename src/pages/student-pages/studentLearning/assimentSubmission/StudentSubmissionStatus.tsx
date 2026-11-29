@@ -3,7 +3,6 @@ import { CheckCircle, Award, AlertCircle, Download, MessageSquare, Link as LinkI
 import { getAssetUrl } from '../../../../config/env';
 import ContentTypeBadge from '../../../../components/common/ContentTypeBadge';
 import type { StudentTaskDetails } from '../../../../services/student-roleService/submitTask';
-import FileViewer from '../../../../components/common/FileViewer';
 import { buildFullFileUrl } from '../../../../utils/fileUrl';
 import { isSafeExternalUrl } from '../../../../utils/safeExternalUrl';
 
@@ -37,13 +36,13 @@ const StudentSubmissionStatus = ({ taskDetails }: StudentSubmissionStatusProps) 
 
   // Get both submission types
   const submissionUrl = studentSubmission.submissionUrl ? buildFullFileUrl(studentSubmission.submissionUrl) : '';
-  const uploadedFilePath = studentSubmission.uploadedSubmissionPath ? buildFullFileUrl(studentSubmission.uploadedSubmissionPath) : '';
-  
+  const hasUploadedFile = !!studentSubmission.uploadedSubmissionPath;
+
   // Check if both or single submissions exist
-  const hasBothSubmissions = submissionUrl && uploadedFilePath;
-  const hasUrlOnly = submissionUrl && !uploadedFilePath;
-  const hasFileOnly = uploadedFilePath && !submissionUrl;
-  const hasNoSubmission = !submissionUrl && !uploadedFilePath;
+  const hasBothSubmissions = !!submissionUrl && hasUploadedFile;
+  const hasUrlOnly = !!submissionUrl && !hasUploadedFile;
+  const hasFileOnly = hasUploadedFile && !submissionUrl;
+  const hasNoSubmission = !submissionUrl && !hasUploadedFile;
 
   const getMentorPhotoUrl = (photo?: string | null) => {
     if (!photo) return '';
@@ -109,16 +108,9 @@ const StudentSubmissionStatus = ({ taskDetails }: StudentSubmissionStatusProps) 
                 <Download className="w-4 h-4 text-slate-600" />
                 <div className="flex-1">
                   <p className="text-sm text-slate-500">Submitted File</p>
-                  <a href={isSafeExternalUrl(uploadedFilePath) ? uploadedFilePath : undefined} target="_blank" rel="noopener noreferrer" className="text-[var(--primary-500)] hover:text-[var(--primary-dark)] font-medium underline">
-                    View Your submission
-                  </a>
-                </div>
-              </div>
-
-              <div>
-                {/* Inline preview */}
-                <div className="mt-2">
-                  <FileViewer url={uploadedFilePath} height="h-[300px]" />
+                  <p className="text-sm text-slate-600">
+                    Submitted file preview is unavailable until the backend exposes a submission identifier.
+                  </p>
                 </div>
               </div>
             </div>
@@ -146,16 +138,14 @@ const StudentSubmissionStatus = ({ taskDetails }: StudentSubmissionStatusProps) 
                   <Download className="w-4 h-4 text-slate-600 shrink-0" />
                   <div className="flex-1 min-w-0">
                     <p className="text-xs text-slate-500 font-medium">File</p>
-                    <a href={isSafeExternalUrl(uploadedFilePath) ? uploadedFilePath : undefined} target="_blank" rel="noopener noreferrer" className="text-[var(--primary-500)] hover:text-[var(--primary-dark)] font-medium underline text-sm">
-                      View File
-                    </a>
+                    <span className="text-[var(--primary-500)] font-medium text-sm">Submitted file</span>
                   </div>
                 </div>
 
                 {/* Inline preview */}
                 <div className="mt-2 border-l-4 border-slate-200 pl-3">
                   <p className="text-xs text-slate-500 mb-2 font-medium">File Preview</p>
-                  <FileViewer url={uploadedFilePath} height="h-[250px]" />
+                  <p className="text-xs text-slate-600">Submitted file preview is unavailable until the backend exposes a submission identifier.</p>
                 </div>
               </div>
             </div>
