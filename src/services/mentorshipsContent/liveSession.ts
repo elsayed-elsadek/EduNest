@@ -1,4 +1,5 @@
 import api from '../api';
+import { getRequiredApiResponseKey } from '../apiResponseKeys';
 import { handleRequest } from './utils';
 
 export interface LiveSessionTime {
@@ -116,7 +117,7 @@ export const updateLiveSession = async (sessionId: number | string, payload: Upd
 // --- New Live Session Endpoints ---
 
 export interface SessionActionResponse {
-    apiResponse: Record<string, LiveSessionInfo>;
+    apiResponse: Record<string, unknown>;
 }
 
 export interface LiveSessionInfo {
@@ -133,18 +134,24 @@ export interface LiveSessionInfo {
 export const startLiveSession = async (sessionId: number): Promise<LiveSessionInfo> => {
     const raw = await handleRequest(api.post<SessionActionResponse>(`api/v1/liveSession/start/${sessionId}`));
     const data = raw as SessionActionResponse;
-    const responseKey = Object.keys(data.apiResponse)[0];
-    return data.apiResponse[responseKey];
+    return getRequiredApiResponseKey<LiveSessionInfo>(
+        data.apiResponse,
+        'Live session has been started',
+        'live session start apiResponse',
+    );
 };
 
 /**
  * End an ongoing live session by session ID
  */
-export const endLiveSession = async (sessionId: number): Promise<LiveSessionInfo> => {
+export const endLiveSession = async (sessionId: number): Promise<LiveSessionInfo | null> => {
     const raw = await handleRequest(api.post<SessionActionResponse>(`api/v1/liveSession/end/${sessionId}`));
     const data = raw as SessionActionResponse;
-    const responseKey = Object.keys(data.apiResponse)[0];
-    return data.apiResponse[responseKey];
+    return getRequiredApiResponseKey<LiveSessionInfo | null>(
+        data.apiResponse,
+        'Session ended successfully',
+        'live session end apiResponse',
+    );
 };
 
 /**
@@ -154,6 +161,9 @@ export const joinLiveSession = async (sessionId: number): Promise<LiveSessionInf
     // Expected to return meeting info if LIVE, might throw error if ended
     const raw = await handleRequest(api.get<SessionActionResponse>(`api/v1/liveSession/join/${sessionId}`));
     const data = raw as SessionActionResponse;
-    const responseKey = Object.keys(data.apiResponse)[0];
-    return data.apiResponse[responseKey];
+    return getRequiredApiResponseKey<LiveSessionInfo>(
+        data.apiResponse,
+        'Joined session successfully',
+        'live session join apiResponse',
+    );
 };
