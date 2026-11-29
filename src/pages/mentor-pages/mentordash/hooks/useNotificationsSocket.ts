@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { wsService } from '../../../../services/Websocketservice';
-import type { NotificationApiDto, Notification } from '../../../../types/mentornotification.types';
+import type { NotificationSocketDto, Notification } from '../../../../types/mentornotification.types';
 import { toUiNotification } from '../../../../types/mentornotification.types';
 import type { PaginationMeta } from './helpers';
 import logger from '../../../../utils/logger';
@@ -22,7 +22,7 @@ export function useNotificationsSocket(
     const handleNewNotification = (data: unknown) => {
       if (!isMounted) return;
       try {
-        const dto = data as NotificationApiDto;
+        const dto = data as NotificationSocketDto;
         const notification = toUiNotification(dto);
 
         setNotifications((prev) => [notification, ...prev]);
