@@ -42,8 +42,9 @@ export type NotificationApiType =
   | 'MENTORSHIP'
   | 'REVIEW';
 
+// REST DTO aligned with OpenAPI: GET /api/v1/notifications, /unread
 export interface NotificationApiDto {
-  id: number;
+  id: string;
   title: string;
   content: string;
   type: NotificationApiType | string;
@@ -51,7 +52,17 @@ export interface NotificationApiDto {
   time: string;
 }
 
-// Paginated wrapper — all list endpoints return this
+// WebSocket payloads may differ from REST; keep tolerant typing separate.
+export interface NotificationSocketDto {
+  id: string | number;
+  title: string;
+  content: string;
+  type: NotificationApiType | string;
+  read: boolean;
+  time: string;
+}
+
+// Paginated wrapper — bare PageResponse (no apiResponse envelope)
 export interface PaginatedNotifications {
   content: NotificationApiDto[];
   page: number;
@@ -92,7 +103,9 @@ const TYPE_MAP: Record<NotificationApiType | string, NotificationType> = {
   REVIEW: NOTIFICATION_TYPES.REVIEW,
 };
 
-export const toUiNotification = (dto: NotificationApiDto): Notification => ({
+export const toUiNotification = (
+  dto: NotificationApiDto | NotificationSocketDto,
+): Notification => ({
   id: String(dto.id),
   type: TYPE_MAP[dto.type] ?? NOTIFICATION_TYPES.ANNOUNCEMENT,
   title: dto.title,

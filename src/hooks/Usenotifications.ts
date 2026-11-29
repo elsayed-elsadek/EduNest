@@ -13,7 +13,7 @@ import {
 import {
   toUiNotification,
   type Notification,
-  type NotificationApiDto,
+  type NotificationSocketDto,
 } from '../types/mentornotification.types';
 import { parseApiError } from '../services/errors';
 
@@ -119,7 +119,7 @@ export const useNotifications = () => {
 
     const handleNotification = (data: unknown) => {
       if (!isMounted) return;
-      const dto = data as NotificationApiDto;
+      const dto = data as NotificationSocketDto;
       const notification = toUiNotification(dto);
       setNotifications(prev => [notification, ...prev]);
       if (!notification.isRead) {
