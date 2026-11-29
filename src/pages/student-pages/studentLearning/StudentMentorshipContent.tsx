@@ -48,15 +48,10 @@ const StudentMentorshipContent = () => {
   const handleJoinSession = async (sessionId: number) => {
     setIsJoining(true);
     try {
-      const data = await joinLiveSession(sessionId);
-      if (data.apiResponse && data.apiResponse['Joined session successfully']) {
-        const url = data.apiResponse['Joined session successfully'].meetingUrl;
-        setMeetingUrl(url);
-        setShowIframe(true);
-        toast.success('Session joined successfully!');
-      } else {
-        toast.error('Failed to join session. Please try again.');
-      }
+      const session = await joinLiveSession(sessionId);
+      setMeetingUrl(session.meetingUrl);
+      setShowIframe(true);
+      toast.success('Session joined successfully!');
     } catch (error: unknown) {
       logger.error('Error joining session:', error);
       const err = error as {

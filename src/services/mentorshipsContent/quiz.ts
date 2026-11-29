@@ -1,4 +1,5 @@
 import api from '../api';
+import { getOptionalApiResponseKey, getRequiredApiResponseKey } from '../apiResponseKeys';
 import { handleRequest } from './utils';
 
 export interface CreateQuizPayload {
@@ -57,8 +58,11 @@ export const getQuizDetails = async (id: number): Promise<QuizDetails> => {
     const raw = await handleRequest(api.get<unknown>(`api/v1/quiz/${id}`));
     const data = raw as Record<string, unknown>;
     if (data?.apiResponse && typeof data.apiResponse === 'object') {
-        const res = (data.apiResponse as Record<string, unknown>)['Quiz Details'];
-        if (res) return res as QuizDetails;
+        const res = getOptionalApiResponseKey<QuizDetails>(
+            data.apiResponse,
+            'Quiz Details',
+        );
+        if (res) return res;
 
         // Fallback for some APIs that might return it differently
         return data.apiResponse as unknown as QuizDetails;
@@ -99,11 +103,11 @@ export interface MentorshipQuizzesOverviewResponse {
 export const getMentorshipQuizzesOverview = async (mentorshipId: number, page: number = 0, size: number = 6): Promise<MentorshipQuizzesOverviewResponse> => {
     const raw = await handleRequest(api.get<unknown>(`api/v1/quiz/mentorshipQuizzesOverview/${mentorshipId}?page=${page}&size=${size}`));
     const data = raw as Record<string, unknown>;
-    if (data?.apiResponse && typeof data.apiResponse === 'object') {
-        const res = (data.apiResponse as Record<string, unknown>)['Mentorship Details'];
-        return res as MentorshipQuizzesOverviewResponse;
-    }
-    throw new Error('Invalid response structure');
+    return getRequiredApiResponseKey<MentorshipQuizzesOverviewResponse>(
+        data?.apiResponse,
+        'Mentorship Details',
+        'mentorship quizzes overview apiResponse',
+    );
 };
 
 
@@ -134,11 +138,11 @@ export interface QuizOverviewResponse {
 export const getQuizOverview = async (quizId: number, page: number = 0, size: number = 6): Promise<QuizOverviewResponse> => {
     const raw = await handleRequest(api.get<unknown>(`api/v1/quiz/QuizOverview/${quizId}?page=${page}&size=${size}`));
     const data = raw as Record<string, unknown>;
-    if (data?.apiResponse && typeof data.apiResponse === 'object') {
-        const res = (data.apiResponse as Record<string, unknown>)['Quiz Details'];
-        return res as QuizOverviewResponse;
-    }
-    throw new Error('Invalid response structure');
+    return getRequiredApiResponseKey<QuizOverviewResponse>(
+        data?.apiResponse,
+        'Quiz Details',
+        'quiz overview apiResponse',
+    );
 };
 
 export const filterQuizzes = async (mentorshipId: number, quizName: string = '', status: string = '', page: number = 0, size: number = 6): Promise<QuizOverviewDtoPageResponse> => {
@@ -150,11 +154,11 @@ export const filterQuizzes = async (mentorshipId: number, quizName: string = '',
 
     const raw = await handleRequest(api.get<unknown>(`api/v1/quiz/filter/${mentorshipId}?${params.toString()}`));
     const data = raw as Record<string, unknown>;
-    if (data?.apiResponse && typeof data.apiResponse === 'object') {
-        const res = (data.apiResponse as Record<string, unknown>)['Quizzes'];
-        return res as QuizOverviewDtoPageResponse;
-    }
-    throw new Error('Invalid response structure');
+    return getRequiredApiResponseKey<QuizOverviewDtoPageResponse>(
+        data?.apiResponse,
+        'Quizzes',
+        'filter quizzes apiResponse',
+    );
 };
 
 // --- Question APIs ---
@@ -202,9 +206,10 @@ export const getQuestionsByQuizId = async (quizId: number): Promise<QuizQuestion
     const data = raw as Record<string, unknown>;
     if (data?.apiResponse && typeof data.apiResponse === 'object') {
         const res = data.apiResponse as Record<string, unknown>;
+        const questions = getOptionalApiResponseKey<Question[]>(res, 'Quiz Questions');
         return {
-            questions: ((res['Quiz Questions'] as Question[]) || []),
-            message: (res['message'] as string) || 'Questions retrieved successfully'
+            questions: questions ?? [],
+            message: (res['message'] as string) || 'Questions retrieved successfully',
         };
     }
     throw new Error('Invalid response structure');
@@ -213,31 +218,31 @@ export const getQuestionsByQuizId = async (quizId: number): Promise<QuizQuestion
 export const createQuestion = async (payload: CreateQuestionPayload): Promise<Question> => {
     const raw = await handleRequest(api.post<unknown>('api/v1/question', payload));
     const data = raw as Record<string, unknown>;
-    if (data?.apiResponse && typeof data.apiResponse === 'object') {
-        const res = data.apiResponse as Record<string, unknown>;
-        return (res['Question Details'] as Question);
-    }
-    throw new Error('Invalid response structure');
+    return getRequiredApiResponseKey<Question>(
+        data?.apiResponse,
+        'Question Details',
+        'create question apiResponse',
+    );
 };
 
 export const getQuestionById = async (questionId: number): Promise<Question> => {
     const raw = await handleRequest(api.get<unknown>(`api/v1/question/${questionId}`));
     const data = raw as Record<string, unknown>;
-    if (data?.apiResponse && typeof data.apiResponse === 'object') {
-        const res = data.apiResponse as Record<string, unknown>;
-        return (res['Question Details'] as Question);
-    }
-    throw new Error('Invalid response structure');
+    return getRequiredApiResponseKey<Question>(
+        data?.apiResponse,
+        'Question Details',
+        'question details apiResponse',
+    );
 };
 
 export const updateQuestion = async (questionId: number, payload: UpdateQuestionPayload): Promise<Question> => {
     const raw = await handleRequest(api.patch<unknown>(`api/v1/question/${questionId}`, payload));
     const data = raw as Record<string, unknown>;
-    if (data?.apiResponse && typeof data.apiResponse === 'object') {
-        const res = data.apiResponse as Record<string, unknown>;
-        return (res['Question Details'] as Question);
-    }
-    throw new Error('Invalid response structure');
+    return getRequiredApiResponseKey<Question>(
+        data?.apiResponse,
+        'Question Details',
+        'update question apiResponse',
+    );
 };
 
 export const deleteQuestion = async (quizId: number, questionId: number): Promise<void> => {
