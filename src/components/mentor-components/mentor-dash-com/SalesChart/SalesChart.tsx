@@ -111,7 +111,11 @@ const SalesChart: FC<SalesChartProps> = ({
 
   const [isLoadingChart, setIsLoadingChart] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
-
+  // Parent already loads the 6-month series on dashboard mount. Skip that
+  // first request so the page does not fire the same endpoint twice.
+  const skipInitialFetchRef = useRef(
+    selectedPeriod === defaultPeriod && Array.isArray(data) && data.length > 0
+  );
 
   const chartData = useMemo(() => {
     if (isLoadingChart) return [];
@@ -121,15 +125,14 @@ const SalesChart: FC<SalesChartProps> = ({
   const fetchChart = useCallback(
     async (period: PeriodKey) => {
       const months = periodToMonths[period];
-      setIsLoadingChart(true);
-
 
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
+      setIsLoadingChart(true);
 
       try {
-        const res = await getDashboardRevenueChart(months);
+        const res = await getDashboardRevenueChart(months, controller.signal);
         const raw = (res as { apiResponse?: { 'sales-chart'?: unknown } })
           ?.apiResponse?.['sales-chart'];
 
@@ -147,10 +150,15 @@ const SalesChart: FC<SalesChartProps> = ({
 
         setRemoteData(mapped);
       } catch (e: unknown) {
-        if ((e as { name?: string }).name === 'CanceledError') return;
-
+        const canceled =
+          controller.signal.aborted ||
+          (e as { code?: string }).code === 'ERR_CANCELED' ||
+          (e as { name?: string }).name === 'CanceledError';
+        if (!canceled) setRemoteData([]);
       } finally {
-        setIsLoadingChart(false);
+        // An aborted request belongs to an older period; never let it clear
+        // the loading flag for the newer one.
+        if (!controller.signal.aborted) setIsLoadingChart(false);
       }
     },
     [periodToMonths]
@@ -169,19 +177,25 @@ const SalesChart: FC<SalesChartProps> = ({
     setIsOpen((prev) => !prev);
   }, []);
 
+  // One fetch per period change (including the first mount when the parent
+  // did not already provide data). Abort the previous request on cleanup.
   useEffect(() => {
-    // initial mount: if initial `data` came from parent, keep it until
-    // user changes period. Otherwise fetch immediately.
-    const shouldFetch = !(data && data.length > 0);
-    if (shouldFetch) {
-      void fetchChart(selectedPeriod);
+    if (skipInitialFetchRef.current) {
+      skipInitialFetchRef.current = false;
+      return;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
-  useEffect(() => {
     void fetchChart(selectedPeriod);
+    return () => abortRef.current?.abort();
   }, [selectedPeriod, fetchChart]);
+
+  // Keep in sync when the combined dashboard resolves after first paint;
+  // this never triggers a network request.
+  useEffect(() => {
+    if (selectedPeriod === defaultPeriod && Array.isArray(data) && data.length > 0) {
+      setRemoteData(data);
+    }
+  }, [data, selectedPeriod, defaultPeriod]);
 
   const handleSelect = useCallback(
     (period: PeriodKey) => {

@@ -163,7 +163,9 @@ export const useDashboardData = () => {
 
         setMainData({
           cards: extractCardsData(dashboardObj),
-          revenueData: mapRevenueChart(dashObj.salesChart) || [],
+          // The combined endpoint may expose either `salesChart` or
+          // `sales-chart`; let the extractor resolve the exact key.
+          revenueData: mapRevenueChart(dashObj),
           notifications: mapNotifications(dashObj.notifications),
           pagination: parsePaginationMeta((dashObj.notifications as Record<string, unknown>) || {}, 0),
           loading: false,

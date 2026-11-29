@@ -36,7 +36,7 @@ export function extractRevenueChartData(response: unknown): unknown[] {
       return extractRevenueChartData(apiRes.dashboard);
     }
 
-    const apiChartKeys = ['sales-chart', 'sales_chart', 'revenueChart', 'revenue_chart'];
+    const apiChartKeys = ['sales-chart', 'salesChart', 'sales_chart', 'revenueChart', 'revenue_chart'];
     for (const key of apiChartKeys) {
       if (Array.isArray(apiRes[key])) {
         return (apiRes[key] as unknown[]).filter((item) => item && typeof item === 'object');
@@ -44,7 +44,7 @@ export function extractRevenueChartData(response: unknown): unknown[] {
     }
   }
 
-  const commonKeys = ['sales-chart', 'sales_chart', 'data', 'chart', 'values', 'points', 'series', 'revenueData', 'revenue_data', 'items', 'results'];
+  const commonKeys = ['sales-chart', 'salesChart', 'sales_chart', 'data', 'chart', 'values', 'points', 'series', 'revenueData', 'revenue_data', 'items', 'results'];
   for (const key of commonKeys) {
     if (Array.isArray(data[key])) {
       return (data[key] as unknown[]).filter((item) => item && typeof item === 'object');

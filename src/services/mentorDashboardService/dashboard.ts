@@ -91,9 +91,12 @@ export interface DashboardRevenueChartResponse {
 }
 
 /** GET /api/v1/dashboard/revenue-chart?months= */
-export const getDashboardRevenueChart = (months = 6) =>
+export const getDashboardRevenueChart = (months = 6, signal?: AbortSignal) =>
   handleRequest(
-    api.get<DashboardRevenueChartResponse>(`${BASE}/revenue-chart`, { params: { months } }),
+    api.get<DashboardRevenueChartResponse>(`${BASE}/revenue-chart`, {
+      params: { months },
+      signal,
+    }),
   );
 
 /** GET /api/v1/dashboard/{id}/top-learners */

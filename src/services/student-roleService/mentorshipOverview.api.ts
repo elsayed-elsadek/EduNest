@@ -77,27 +77,69 @@ const mapMentorshipOverview = (payload: Record<string, unknown>): MentorshipOver
 // Query Keys
 export const mentorshipOverviewKeys = {
   detail: (mentorshipId: string | number) => ['mentorshipOverview', mentorshipId] as const,
+  /** BC-09 Batch 3: separate key so pending checkout status is not cached as a full overview. */
+  enrollmentStatus: (mentorshipId: string | number) =>
+    ['mentorshipOverview', 'checkout-status', mentorshipId] as const,
 };
 
-// Fetch Function
-export const fetchMentorshipOverview = async (
+const OVERVIEW_PARAMS = {
+  topMentorshipsLimit: 0, // Don't fetch top mentorships for overview
+  UpcomingPage: 0,
+  UpcomingSize: 5,
+} as const;
+
+/**
+ * Shared endpoint construction. Both the existing overview consumers and the
+ * checkout status fetcher must hit the same protected endpoint; only the
+ * interpretation of `afterEnroll` differs.
+ */
+const requestMentorshipOverview = async (
   mentorshipId: string | number,
   signal?: AbortSignal
-): Promise<MentorshipOverviewEnrolled> => {
+) => {
   const { data } = await api.get<MentorshipOverviewApiResponse>(
     `/api/v1/student/mentorships/${mentorshipId}/overview`,
     {
-      params: {
-        topMentorshipsLimit: 0, // Don't fetch top mentorships for overview
-        UpcomingPage: 0,
-        UpcomingSize: 5,
-      },
+      params: { ...OVERVIEW_PARAMS },
       signal,
     }
   );
 
-  // Check if student is enrolled (afterEnroll data exists)
-  const afterEnrollData = data?.apiResponse?.mentorship?.afterEnroll as Record<string, unknown> | null;
+  return data?.apiResponse?.mentorship ?? null;
+};
+
+/**
+ * BC-09 Batch 3 — raw enrollment status for checkout return polling.
+ *
+ * Unlike `fetchMentorshipOverview`, this does NOT throw when `afterEnroll` is
+ * null: null is the documented pending state while the webhook is processing.
+ * Confirmed enrollment is `afterEnroll !== null` only.
+ */
+export interface MentorshipEnrollmentStatus {
+  isEnrolled: boolean;
+  afterEnroll: MentorshipOverviewEnrolled | null;
+}
+
+export const fetchMentorshipEnrollmentStatus = async (
+  mentorshipId: string | number,
+  signal?: AbortSignal
+): Promise<MentorshipEnrollmentStatus> => {
+  const mentorship = await requestMentorshipOverview(mentorshipId, signal);
+  const afterEnroll = mentorship?.afterEnroll ?? null;
+
+  return {
+    isEnrolled: afterEnroll !== null,
+    afterEnroll,
+  };
+};
+
+// Fetch Function — existing overview behavior is preserved (throws when not enrolled).
+export const fetchMentorshipOverview = async (
+  mentorshipId: string | number,
+  signal?: AbortSignal
+): Promise<MentorshipOverviewEnrolled> => {
+  const mentorship = await requestMentorshipOverview(mentorshipId, signal);
+  const afterEnrollData = mentorship?.afterEnroll as Record<string, unknown> | null;
 
   if (!afterEnrollData) {
     throw new Error('Mentorship overview not found. You may not be enrolled in this mentorship.');

@@ -11,7 +11,7 @@ import Pagination from '../../../components/common/Pagination/Pagination';
 import type { Student } from '../../../types/Students.types';
 import { getMentorStudents } from '../../../services/Studentsservice';
 import { extractStudentsData } from '../../../services/Studentsservice';
-import logger from '../../../utils/logger';
+import { parseApiError } from '../../../services/errors';
 
 // Helper 
 function isApiErrorResponse(res: unknown): res is { error: string } {
@@ -58,7 +58,7 @@ const StudentsList: FC = () => {
         if (cancelled) return;
 
         if (isApiErrorResponse(res)) {
-          setError((res as { error: string }).error);
+          setError(parseApiError(res).message);
           return;
         }
 
@@ -80,9 +80,9 @@ const StudentsList: FC = () => {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          const msg = (err as { message?: string })?.message ?? 'Failed to load students';
-          setError(msg);
-          logger.error('❌ Students fetch error:', err);
+          // api.ts already logs the request failure centrally; render only the
+          // normalized, user-safe backend message here.
+          setError(parseApiError(err).message);
         }
       })
       .finally(() => {
@@ -168,6 +168,10 @@ const StudentsList: FC = () => {
                   students={displayedStudents}
                   onViewProfile={(id) => navigate(`/mentor/students/${id}`)}
                 />
+              ) : error ? (
+                // The error banner above already explains the failure. Showing
+                // "No students yet" here would wrongly claim an empty account.
+                null
               ) : (
                 <div className="p-12 md:p-20 text-center">
                   <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">

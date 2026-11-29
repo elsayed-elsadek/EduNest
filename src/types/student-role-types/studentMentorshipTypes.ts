@@ -110,6 +110,7 @@ export interface LectureApiResponse {
 export interface JoinMentorshipSuccessResponse {
   apiResponse: {
     message: string;
+    checkoutUrl?: string;
   };
 }
 

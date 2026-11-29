@@ -12,7 +12,8 @@
  *  - URLs must be absolute http(s) URLs;
  *  - credentials, query strings and hashes are rejected;
  *  - trailing slashes are normalised away;
- *  - localhost / 127.0.0.1 are refused in production builds.
+ *  - localhost / 127.0.0.1 are refused in production builds;
+ *  - `VITE_STRIPE_ENABLED` is opt-in: only the literal "true" enables Stripe.
  *
  * The pure URL validation functions are also used by vite.config.ts so
  * production builds fail before bundling begins.
@@ -24,6 +25,12 @@ export { normalizeApiBaseUrl, normalizeChatbotUrl } from './envValidation';
 /** True for production bundles (`vite build`), false for `vite dev` / `vite serve`. */
 export const IS_PRODUCTION = import.meta.env.PROD;
 export const IS_DEVELOPMENT = import.meta.env.DEV;
+
+/**
+ * True only when Stripe checkout is explicitly enabled for this build.
+ * Missing, empty and non-exact values (e.g. `"1"` or `"TRUE"`) stay disabled.
+ */
+export const IS_STRIPE_ENABLED = import.meta.env.VITE_STRIPE_ENABLED === 'true';
 
 /**
  * Absolute backend origin without a trailing slash, e.g.
@@ -46,6 +53,7 @@ export const appConfig = Object.freeze({
   chatbotApiUrl: CHATBOT_API_URL,
   isProduction: IS_PRODUCTION,
   isDevelopment: IS_DEVELOPMENT,
+  stripeEnabled: IS_STRIPE_ENABLED,
 });
 
 /**

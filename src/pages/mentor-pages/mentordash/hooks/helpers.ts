@@ -1,3 +1,4 @@
+import { parseApiError, type NormalizedApiError } from '../../../../services/errors';
 import type { Notification } from '../../../../types/mentornotification.types';
 
 export interface PaginationMeta {
@@ -14,13 +15,13 @@ export const DEFAULT_PAGINATION: PaginationMeta = {
 
 export function getErrorMessage(e: unknown): string {
   if (!e) return 'Failed to load data';
-  if (typeof e === 'string') return e;
-  if (typeof e === 'object' && e !== null) {
-    const obj = e as Record<string, unknown>;
-    if (typeof obj.message === 'string' && obj.message) return obj.message;
-    if (typeof obj.error   === 'string' && obj.error)   return obj.error;
-  }
-  return 'Failed to load data';
+
+  // The api interceptor attaches the normalized EB-12 error; services that
+  // throw the raw response body are handled by parseApiError as well.
+  const attached = (e as { normalized?: NormalizedApiError } | null)?.normalized;
+  const message = (attached ?? parseApiError(e)).message;
+
+  return message || 'Failed to load data';
 }
 
 export function parsePaginationMeta(raw: Record<string, unknown>, page: number): PaginationMeta {

@@ -184,8 +184,11 @@ All runtime configuration is read through a single module, `src/config/env.ts`. 
 | :--- | :--- | :--- | :--- |
 | `VITE_API_BASE_URL` | Production: **yes**<br>Development: no | `https://api.example.com` | Backend origin used by Axios, WebSocket connections and asset URLs |
 | `VITE_CHATBOT_API_URL` | No | `https://chat.example.com/chat` | Chatbot service endpoint (separate backend) |
+| `VITE_STRIPE_ENABLED` | No | `false` | Opt-in flag for Stripe checkout; only the exact value `true` enables it |
 
 > Vite only exposes `VITE_*` variables to the browser, and their values are **inlined into the bundle at build time**. Never put a password, private API key or any other secret in a `VITE_*` variable.
+
+Stripe checkout is controlled by `VITE_STRIPE_ENABLED`. It is disabled by default; set it to `true` only in environments configured for the Stripe flow. Any other value (including `false`, `1`, `TRUE`, or an empty value) leaves it disabled.
 
 #### Local setup
 

@@ -2,9 +2,15 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { detailsMock, mutateMock } = vi.hoisted(() => ({
+const { detailsMock, mutateMock, joinState } = vi.hoisted(() => ({
   detailsMock: vi.fn(),
   mutateMock: vi.fn(),
+  joinState: {
+    isPending: false,
+    isSuccess: false,
+    isError: false,
+    error: null as unknown,
+  },
 }));
 
 vi.mock('../../../../services/student-roleService/mentorshipDetails.api', () => ({
@@ -12,12 +18,7 @@ vi.mock('../../../../services/student-roleService/mentorshipDetails.api', () => 
 }));
 
 vi.mock('../../../../services/student-roleService/enrollMentorship', () => ({
-  useJoinMentorship: () => ({
-    mutate: mutateMock,
-    isPending: false,
-    isSuccess: false,
-    isError: false,
-  }),
+  useJoinMentorship: () => ({ mutate: mutateMock, ...joinState }),
 }));
 
 vi.mock('../../../../components/student-components/common/Navbar/Navbar', () => ({
@@ -46,6 +47,7 @@ const renderEnrollPage = () =>
   );
 
 beforeEach(() => {
+  vi.clearAllMocks();
   Object.defineProperty(window, 'scrollTo', { value: vi.fn(), writable: true });
   detailsMock.mockReturnValue({
     data: undefined,
@@ -53,6 +55,10 @@ beforeEach(() => {
     isError: false,
     error: null,
   });
+  joinState.isPending = false;
+  joinState.isSuccess = false;
+  joinState.isError = false;
+  joinState.error = null;
 });
 
 describe('EnrollMentorship UUID route', () => {
@@ -67,5 +73,39 @@ describe('EnrollMentorship UUID route', () => {
     fireEvent.click(confirm);
 
     expect(mutateMock).toHaveBeenCalledWith(MENTORSHIP_ID);
+  });
+
+  it('renders the normalized backend message when enrollment fails', () => {
+    joinState.isError = true;
+    joinState.error = {
+      response: {
+        status: 500,
+        data: {
+          errorCode: 'ERR_INTERNAL_SYSTEM',
+          message: 'An unexpected system error occurred. Please try again.',
+        },
+      },
+    };
+
+    renderEnrollPage();
+
+    expect(screen.getByText('Enrollment Failed')).toBeInTheDocument();
+    expect(screen.getByText('An unexpected system error occurred. Please try again.')).toBeInTheDocument();
+    expect(screen.queryByText(/Request failed with status code/)).not.toBeInTheDocument();
+  });
+
+  it('renders the normalized backend message when details loading fails', () => {
+    detailsMock.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+      error: { errorCode: 'ERR_RESOURCE_NOT_FOUND', message: 'Mentorship not found.' },
+    });
+
+    renderEnrollPage();
+
+    expect(screen.getByText('Unable to load mentorship')).toBeInTheDocument();
+    expect(screen.getByText('Mentorship not found.')).toBeInTheDocument();
+    expect(screen.queryByText('Invalid mentorship ID')).not.toBeInTheDocument();
   });
 });

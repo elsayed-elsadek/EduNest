@@ -77,6 +77,7 @@ const MentorProfilePage = lazy(() => import('./pages/student-pages/mentorProfile
 const MyLearning = lazy(() => import('./pages/student-pages/MyLearning/MyLearning'));
 const StudentMentorshipContent = lazy(() => import('./pages/student-pages/studentLearning/StudentMentorshipContent'));
 const EnrollMentorship = lazy(() => import('./pages/student-pages/enrollMentorship/EnrollMentorship'));
+const CheckoutReturn = lazy(() => import('./pages/student-pages/checkoutReturn/CheckoutReturn'));
 const StudentMessages = lazy(() => import('./pages/student-pages/Messages/Messages'));
 const StudentProfilePage = lazy(() => import('./pages/student-pages/Profile/StudentProfile'));
 const StudentSettings = lazy(() => import('./pages/student-pages/Settings/StudentSettings'));
@@ -220,6 +221,7 @@ function App() {
             <Route path="/student/learning/:mentorshipId" element={<StudentMentorshipContent />} />
             <Route path="/student/learning/:mentorshipId/overview" element={<MentorshipOverviewPage />} />
             <Route path="/mentorships/:mentorshipId/enroll" element={<EnrollMentorship />} />
+            <Route path="/student/checkout/return" element={<CheckoutReturn />} />
             <Route path="/student/messages" element={<StudentMessages />} />
             <Route path="/student/profile" element={<StudentProfilePage />} />
             <Route path="/student/settings" element={<StudentSettings />} />

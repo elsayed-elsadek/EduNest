@@ -16,6 +16,14 @@ async function loadConfigModule() {
   return import('../env');
 }
 
+async function loadConfigModuleWithStripe(value: string | undefined) {
+  vi.stubEnv('VITE_API_BASE_URL', 'https://unit-test-api.example.com/');
+  vi.stubEnv('VITE_CHATBOT_API_URL', 'https://unit-test-chat.example.com/chat');
+  vi.stubEnv('VITE_STRIPE_ENABLED', value);
+  vi.resetModules();
+  return import('../env');
+}
+
 describe('normalizeApiBaseUrl', () => {
   it('uses the development fallback when the variable is missing in dev', () => {
     expect(normalizeApiBaseUrl(undefined, { isProduction: false })).toBe(
@@ -189,6 +197,29 @@ describe('module constants', () => {
     const { CHATBOT_API_URL } = await loadConfigModule();
 
     expect(typeof CHATBOT_API_URL).toBe('string');
+  });
+});
+
+describe('Stripe feature flag', () => {
+  it('is disabled when the variable is missing', async () => {
+    const { IS_STRIPE_ENABLED, appConfig } = await loadConfigModuleWithStripe(undefined);
+
+    expect(IS_STRIPE_ENABLED).toBe(false);
+    expect(appConfig.stripeEnabled).toBe(false);
+  });
+
+  it('is enabled only for the exact value "true"', async () => {
+    const { IS_STRIPE_ENABLED, appConfig } = await loadConfigModuleWithStripe('true');
+
+    expect(IS_STRIPE_ENABLED).toBe(true);
+    expect(appConfig.stripeEnabled).toBe(true);
+  });
+
+  it.each(['false', '1', 'TRUE', ''])('is disabled for %j', async (value) => {
+    const { IS_STRIPE_ENABLED, appConfig } = await loadConfigModuleWithStripe(value);
+
+    expect(IS_STRIPE_ENABLED).toBe(false);
+    expect(appConfig.stripeEnabled).toBe(false);
   });
 });
 
