@@ -70,7 +70,7 @@ describe('PaymentReturn', () => {
       </QueryClientProvider>,
     );
 
-    expect(screen.getByText(/Payment was not completed/i)).toBeInTheDocument();
+    expect(screen.getByText(/Payment not completed/i)).toBeInTheDocument();
     expect(screen.getByText(/cs_test_456/)).toBeInTheDocument();
   });
 

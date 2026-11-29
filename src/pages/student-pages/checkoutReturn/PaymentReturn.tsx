@@ -5,11 +5,14 @@ import { AlertTriangle, ArrowLeft, CheckCircle, GraduationCap, Loader2 } from 'l
 import Navbar from '../../../components/student-components/common/Navbar/Navbar';
 import Footer from '../../../components/student-components/common/Footer/Footer';
 import { useCheckoutEnrollmentPolling } from '../../../hooks/student-roleHooks/useCheckoutEnrollmentPolling';
+import { useJoinMentorship } from '../../../services/student-roleService/enrollMentorship';
+import { CHECKOUT_MENTORSHIP_ID_KEY } from '../../../services/student-roleService/joinOutcome';
+import { JOIN_OUTCOME_MESSAGES } from '../../../services/student-roleService/joinOutcome';
 import { LEARNING_KEYS } from '../../../hooks/student-roleHooks/Usemylearning';
 import { STUDENT_PROFILE_KEY } from '../../../hooks/student-roleHooks/Usestudentprofile';
 import { queryKeys } from '../../../lib/queryClient';
 import { useAuthStore } from '../../../store/authStore';
-import { clearStoredCheckoutMentorshipId, getStoredCheckoutMentorshipId } from '../../../services/student-roleService/checkoutReturn';
+import { clearStoredCheckoutMentorshipId, getStoredCheckoutMentorshipId, isValidMentorshipId } from '../../../services/student-roleService/checkoutReturn';
 import { mentorshipOverviewKeys } from '../../../services/student-roleService/mentorshipOverview.api';
 import { mentorshipDetailsKeys } from '../../../services/student-roleService/mentorshipDetails.api';
 
@@ -33,6 +36,39 @@ const PaymentReturn = () => {
   const mentorshipId = stored.status === 'valid' ? stored.id : null;
 
   const [retryToken, setRetryToken] = useState(0);
+  const [retryError, setRetryError] = useState<string | null>(null);
+  const [retryConflict, setRetryConflict] = useState(false);
+
+  const CANCEL_RETRY_CONFLICT_MESSAGE =
+    'Complete your pending payment first. The previous Stripe Checkout session may still be open and can expire automatically; after it expires, you can retry joining.';
+
+  const joinMutation = useJoinMentorship({
+    isPaid: null,
+    onSuccess: (outcome) => {
+      setRetryError(null);
+      setRetryConflict(false);
+      if (outcome.kind === 'redirect') {
+        if (mentorshipId) {
+          window.sessionStorage.setItem(CHECKOUT_MENTORSHIP_ID_KEY, mentorshipId);
+        }
+        window.location.assign(outcome.checkoutUrl);
+      } else if (outcome.kind === 'direct-enroll') {
+        if (mentorshipId) {
+          navigate(`/student/learning/${mentorshipId}`);
+        }
+      } else if (outcome.kind === 'error') {
+        setRetryError(JOIN_OUTCOME_MESSAGES[outcome.reason]);
+      }
+    },
+    onError: (message) => {
+      setRetryError(message);
+    },
+    onConflict: () => {
+      setRetryConflict(true);
+      setRetryError(CANCEL_RETRY_CONFLICT_MESSAGE);
+    },
+  });
+
   const { phase } = useCheckoutEnrollmentPolling(mentorshipId, {
     maxAttempts: 3,
     intervalMs: 2000,
@@ -68,15 +104,27 @@ const PaymentReturn = () => {
   }
 
   if (isCancelled) {
+    const hasValidMentorship = isValidMentorshipId(mentorshipId);
     return (
       <div className="min-h-screen bg-slate-50">
         <Navbar />
         <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12">
           <div className="rounded-3xl border border-yellow-200 bg-yellow-50 p-8 text-yellow-900 shadow-sm">
-            <h1 className="text-xl font-semibold">Payment was not completed.</h1>
+            <h1 className="text-xl font-semibold">Payment not completed</h1>
             <p className="mt-2 text-sm text-yellow-900">
-              Your payment was cancelled or did not finish.
+              Your payment was cancelled or did not finish. No enrollment should be assumed from this return.
             </p>
+            <p className="mt-2 text-sm text-yellow-900">
+              The previous Stripe Checkout session may still be open and can expire automatically. After it expires, you can retry joining.
+            </p>
+            {retryConflict && (
+              <p className="mt-2 text-sm text-yellow-900">
+                Complete your pending payment first.
+              </p>
+            )}
+            {retryError && (
+              <p className="mt-2 text-sm text-red-700">{retryError}</p>
+            )}
             {sessionId && (
               <p className="mt-4 text-xs text-yellow-800">
                 Payment reference: <span className="font-mono">{sessionId}</span>
@@ -89,7 +137,33 @@ const PaymentReturn = () => {
             ) : (
               <p className="mt-2 text-xs text-yellow-800">No checkout reference found.</p>
             )}
-            <div className="mt-6">
+
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              {hasValidMentorship ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRetryError(null);
+                    setRetryConflict(false);
+                    joinMutation.mutate(mentorshipId as string);
+                  }}
+                  disabled={joinMutation.isPending}
+                  className="inline-flex items-center gap-2 rounded-2xl bg-[var(--primary-500)] px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60"
+                >
+                  {joinMutation.isPending ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Processing...
+                    </>
+                  ) : (
+                    'Complete my payment'
+                  )}
+                </button>
+              ) : (
+                <p className="text-sm text-yellow-900">
+                  We could not find the mentorship linked to this checkout. No payment retry was started.
+                </p>
+              )}
               <Link
                 to="/student/learning"
                 className="inline-flex items-center gap-2 text-sm font-semibold text-yellow-900 hover:underline"
