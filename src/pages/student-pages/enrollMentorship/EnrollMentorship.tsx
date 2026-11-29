@@ -103,6 +103,13 @@ const EnrollMentorship = () => {
     joinMutation.mutate(normalizedId);
   };
 
+  // Batch 5 follow-up: render the backend's normalized 409 message. The status
+  // still only enables the conflict state; this text is display-only and never
+  // triggers navigation, redirect, retry or cache invalidation.
+  const conflictMessage = joinConflict
+    ? parseApiError(joinMutation.error).message || JOIN_CONFLICT_MESSAGE
+    : '';
+
   // ------------------------------------------------------------------
   // Render helpers
   // ------------------------------------------------------------------
@@ -265,7 +272,7 @@ const EnrollMentorship = () => {
               <AlertTriangle className="h-6 w-6 text-yellow-500 flex-shrink-0" />
               <div>
                 <h2 className="text-lg font-semibold">Enrollment needs review</h2>
-                <p className="mt-1 text-sm text-yellow-900">{JOIN_CONFLICT_MESSAGE}</p>
+                <p className="mt-1 text-sm text-yellow-900">{conflictMessage}</p>
                 <Link
                   to="/student/learning"
                   className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-yellow-900 hover:underline"

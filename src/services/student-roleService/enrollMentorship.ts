@@ -98,12 +98,14 @@ export const useJoinMentorship = (options?: UseJoinMentorshipOptions) => {
       const normalized = parseApiError(error);
       const errorOutcome = decideJoinErrorOutcome(normalized);
 
-      // No backend code is documented for 409, so never treat the response
-      // body as proof of enrollment or of a pending checkout. A 409 only
-      // enables the safe generic conflict state; no new request is made.
-      const message = errorOutcome.kind === 'conflict'
+      // No backend code is documented for 409, so the status still only
+      // enables the conflict state — it is never classified as enrollment or
+      // as a pending checkout. Display the normalized backend message when
+      // available; the neutral text is only a fallback.
+      const fallbackMessage = errorOutcome.kind === 'conflict'
         ? JOIN_CONFLICT_MESSAGE
-        : normalized.message || 'Failed to join mentorship. Please try again.';
+        : 'Failed to join mentorship. Please try again.';
+      const message = normalized.message || fallbackMessage;
 
       toast.error(message);
       options?.onError?.(message);

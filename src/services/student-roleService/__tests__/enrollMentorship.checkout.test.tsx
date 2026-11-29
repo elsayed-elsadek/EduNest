@@ -199,9 +199,9 @@ describe('useJoinMentorship HTTP 409 handling (Batch 4)', () => {
       expect(postMock).toHaveBeenCalledTimes(1);
       expect(onSuccess).not.toHaveBeenCalled();
       expect(onConflict).toHaveBeenCalledTimes(1);
-      expect(onError).toHaveBeenCalledWith(JOIN_CONFLICT_MESSAGE);
-      expect(toastMock.error).toHaveBeenCalledWith(JOIN_CONFLICT_MESSAGE);
-      expect(toastMock.error).not.toHaveBeenCalledWith(data.message);
+      expect(onError).toHaveBeenCalledWith(data.message);
+      expect(toastMock.error).toHaveBeenCalledWith(data.message);
+      expect(toastMock.error).not.toHaveBeenCalledWith(JOIN_CONFLICT_MESSAGE);
       expect(invalidateSpy).not.toHaveBeenCalled();
     }
   );

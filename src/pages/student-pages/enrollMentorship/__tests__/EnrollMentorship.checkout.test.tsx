@@ -118,11 +118,11 @@ function resolveJoin(outcome: JoinOutcome, result: JoinMentorshipResult = { mess
   });
 }
 
-function rejectJoin(status: number, data: unknown, message: string) {
+function rejectJoin(status: number, data: { message?: string; [key: string]: unknown }) {
   act(() => {
     joinState.isError = true;
     joinState.error = { response: { status, data } };
-    joinHookState.options?.onError?.(message);
+    joinHookState.options?.onError?.(data.message ?? '');
     if (status === 409) joinHookState.options?.onConflict?.();
   });
 }
@@ -248,24 +248,20 @@ describe('EnrollMentorship checkout behavior', () => {
     expect(screen.queryByText('Enrollment Successful!')).not.toBeInTheDocument();
   });
 
-  it('treats HTTP 409 as a safe generic conflict without enrollment or Stripe claims', () => {
+  it('shows the normalized backend 409 message without enrollment or Stripe claims', () => {
     renderEnrollPage();
     submitJoin();
     expect(mutateMock).toHaveBeenCalledWith(MENTORSHIP_ID);
 
-    rejectJoin(
-      409,
-      {
-        errorCode: 'ERR_CONFLICT',
-        message: 'You are already enrolled in this mentorship.',
-      },
-      JOIN_CONFLICT_MESSAGE
-    );
+    rejectJoin(409, {
+      errorCode: 'ERR_CONFLICT',
+      message: 'You are already enrolled in this mentorship.',
+    });
 
     expect(screen.getByText('Enrollment needs review')).toBeInTheDocument();
-    expect(screen.getByText(JOIN_CONFLICT_MESSAGE)).toBeInTheDocument();
+    expect(screen.getByText('You are already enrolled in this mentorship.')).toBeInTheDocument();
+    expect(screen.queryByText(JOIN_CONFLICT_MESSAGE)).not.toBeInTheDocument();
     expect(screen.queryByText('Enrollment Failed')).not.toBeInTheDocument();
-    expect(screen.queryByText('You are already enrolled in this mentorship.')).not.toBeInTheDocument();
     expect(screen.queryByText('Enrollment Successful!')).not.toBeInTheDocument();
     expect(screen.queryByText('Learning page')).not.toBeInTheDocument();
     expect(assignMock).not.toHaveBeenCalled();
@@ -274,23 +270,20 @@ describe('EnrollMentorship checkout behavior', () => {
     expect(screen.getByRole('button', { name: /confirm enrollment/i })).toBeDisabled();
   });
 
-  it('does not special-case pending-checkout wording in a 409 response', () => {
+  it('shows pending-checkout wording verbatim but takes no automatic action', () => {
     renderEnrollPage();
     submitJoin();
 
-    rejectJoin(
-      409,
-      {
-        errorCode: 'ERR_BUSINESS_RULE',
-        message: 'A checkout session is already pending.',
-      },
-      JOIN_CONFLICT_MESSAGE
-    );
+    rejectJoin(409, {
+      errorCode: 'ERR_BUSINESS_RULE',
+      message: 'A checkout session is already pending.',
+    });
 
     expect(screen.getByText('Enrollment needs review')).toBeInTheDocument();
-    expect(screen.queryByText(/checkout session is already pending/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/checkout session is already pending/i)).toBeInTheDocument();
     expect(assignMock).not.toHaveBeenCalled();
     expect(screen.queryByText('Learning page')).not.toBeInTheDocument();
+    expect(screen.queryByText('Enrollment Successful!')).not.toBeInTheDocument();
     expect(mutateMock).toHaveBeenCalledTimes(1);
   });
 
