@@ -12,6 +12,8 @@ import {
   getAllNotifications,
   getUnreadCount,
   getUnreadNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
 } from '../Notificationservice';
 
 const barePageResponse = {
@@ -89,5 +91,53 @@ describe('BC-06 Batch 1 - Notificationservice bare response contracts', () => {
 
     expect(apiMock.get).toHaveBeenCalledWith('api/v1/notifications/unread/count');
     expect(result).toBe(0);
+  });
+});
+
+describe('BC-06 Batch 2 - mark-read empty-body handling', () => {
+  beforeEach(() => {
+    apiMock.get.mockReset();
+    apiMock.patch.mockReset();
+    apiMock.delete.mockReset();
+  });
+
+  it('mark one notification read succeeds when Axios resolves with HTTP 200 and an empty body', async () => {
+    apiMock.patch.mockResolvedValue({ data: '', status: 200 });
+
+    await expect(markNotificationRead('notif-uuid-1')).resolves.toBeUndefined();
+
+    expect(apiMock.patch).toHaveBeenCalledWith('api/v1/notifications/notif-uuid-1/mark-read');
+  });
+
+  it('mark all notifications read succeeds with an empty body', async () => {
+    apiMock.patch.mockResolvedValue({ data: '', status: 200 });
+
+    await expect(markAllNotificationsRead()).resolves.toBeUndefined();
+
+    expect(apiMock.patch).toHaveBeenCalledWith('api/v1/notifications/mark-all-read');
+  });
+
+  it('mark-read service methods resolve as Promise<void> and do not depend on response data', async () => {
+    apiMock.patch
+      .mockResolvedValueOnce({ data: undefined, status: 200 })
+      .mockResolvedValueOnce({ data: null, status: 200 });
+
+    const singleResult = await markNotificationRead('notif-uuid-2');
+    const allResult = await markAllNotificationsRead();
+
+    expect(singleResult).toBeUndefined();
+    expect(allResult).toBeUndefined();
+  });
+
+  it('rejected mark-read requests still propagate errors correctly', async () => {
+    const responseError = {
+      response: { status: 500, data: { message: 'Server error' } },
+      message: 'Request failed',
+    };
+    apiMock.patch.mockRejectedValueOnce(responseError);
+    apiMock.patch.mockRejectedValueOnce(new Error('Network down'));
+
+    await expect(markNotificationRead('notif-uuid-3')).rejects.toEqual({ message: 'Server error' });
+    await expect(markAllNotificationsRead()).rejects.toBe('Network down');
   });
 });

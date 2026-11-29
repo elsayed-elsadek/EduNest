@@ -23,12 +23,14 @@ export const getUnreadCount = (): Promise<number> =>
   handleRequest(api.get('api/v1/notifications/unread/count'));
 
 //  PATCH /api/v1/notifications/{id}/mark-read 
-export const markNotificationRead = (id: string | number) =>
-  handleRequest(api.patch(`api/v1/notifications/${id}/mark-read`));
+export const markNotificationRead = async (id: string | number): Promise<void> => {
+  await handleRequest<void>(api.patch(`api/v1/notifications/${id}/mark-read`));
+};
 
 //  PATCH /api/v1/notifications/mark-all-read 
-export const markAllNotificationsRead = () =>
-  handleRequest(api.patch('api/v1/notifications/mark-all-read'));
+export const markAllNotificationsRead = async (): Promise<void> => {
+  await handleRequest<void>(api.patch('api/v1/notifications/mark-all-read'));
+};
 
 //  DELETE /api/v1/notifications/delete/{id} 
 export const deleteNotification = (id: string | number) =>
