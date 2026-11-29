@@ -1,5 +1,6 @@
 import type { ChangeEvent } from 'react';
 import { Upload, Link, Send } from 'lucide-react';
+import { getAcceptAttribute } from '../../../../utils/uploadValidation';
 
 interface SubmissionFormProps {
   file: File | null;
@@ -34,6 +35,7 @@ const SubmissionForm = ({
               onChange={onFileChange}
               className="hidden"
               id="file-upload"
+              accept={getAcceptAttribute('task-submission')}
             />
             <label
               htmlFor="file-upload"

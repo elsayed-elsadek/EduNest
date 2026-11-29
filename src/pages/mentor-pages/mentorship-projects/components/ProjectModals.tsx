@@ -3,6 +3,7 @@ import { type ProjectResponse, updateProject, deleteProject } from '../../../../
 import { X, AlertTriangle, Upload, FileText } from 'lucide-react';
 import toast from 'react-hot-toast';
 import logger from '../../../../utils/logger';
+import { validateUpload, getAcceptAttribute } from '../../../../utils/uploadValidation';
 
 interface EditProjectModalProps {
   project: ProjectResponse | null;
@@ -50,7 +51,14 @@ export const EditProjectModal: React.FC<EditProjectModalProps> = ({ project, isO
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
-      setFile(e.target.files[0]);
+      const f = e.target.files[0];
+      const result = validateUpload(f, 'project-attachment');
+      if (!result.valid) {
+        toast.error(result.error ?? 'Invalid file.');
+        e.target.value = '';
+        return;
+      }
+      setFile(f);
     }
   };
 
@@ -76,6 +84,11 @@ export const EditProjectModal: React.FC<EditProjectModalProps> = ({ project, isO
       formPayload.append('req', JSON.stringify(formattedData));
       
       if (file) {
+        const validation = validateUpload(file, 'project-attachment');
+        if (!validation.valid) {
+          toast.error(validation.error ?? 'Invalid file.');
+          return;
+        }
         formPayload.append('file', file);
       }
 
@@ -214,7 +227,7 @@ export const EditProjectModal: React.FC<EditProjectModalProps> = ({ project, isO
                       <div className="flex justify-center text-sm text-gray-600 mt-2">
                         <label className="relative cursor-pointer bg-white rounded-md font-medium text-primary hover:text-opacity-80 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-primary">
                           <span>Upload a file</span>
-                          <input type="file" className="sr-only" onChange={handleFileChange} />
+                          <input type="file" className="sr-only" onChange={handleFileChange} accept={getAcceptAttribute('project-attachment')} />
                         </label>
                       </div>
                       <p className="text-xs text-gray-500">Select a new file to replace existing</p>

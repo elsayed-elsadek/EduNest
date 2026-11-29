@@ -6,6 +6,7 @@ import ModalOverlay from './ModalOverlay';
 import type { ApiError } from '../../../../types/auth';
 import type { ContentItem } from '../types';
 import logger from '../../../../utils/logger';
+import { validateUpload, getAcceptAttribute } from '../../../../utils/uploadValidation';
 
 interface AddProjectModalProps {
   weekId: number | null;
@@ -39,6 +40,13 @@ const AddProjectModal: FC<AddProjectModalProps> = ({ weekId, editingItem, onClos
     }
     setSubmitting(true);
     try {
+      if (attachmentFile) {
+        const validation = validateUpload(attachmentFile, 'project-attachment');
+        if (!validation.valid) {
+          toast.error(validation.error ?? 'Invalid file.');
+          return;
+        }
+      }
       if (editingItem && editingItem.id) {
         // Update mode
         const payload: UpdateProjectPayload = {
@@ -144,12 +152,18 @@ const AddProjectModal: FC<AddProjectModalProps> = ({ weekId, editingItem, onClos
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     if (file) {
+                      const result = validateUpload(file, 'project-attachment');
+                      if (!result.valid) {
+                        toast.error(result.error ?? 'Invalid file.');
+                        e.target.value = '';
+                        return;
+                      }
                       setAttachmentFile(file);
                       setDescriptionUrl('');
                     }
                   }}
                   className="hidden"
-                  accept=".pdf,.doc,.docx,.txt,.zip,.rar"
+                  accept={getAcceptAttribute('project-attachment')}
                 />
                 <span className="flex items-center justify-center w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-gray-600 hover:bg-gray-100 transition-colors">
                   <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -16,6 +16,7 @@ import {
     Check
 } from 'lucide-react';
 import { getAssetUrl } from '../../../../config/env';
+import { getAcceptAttribute } from '../../../../utils/uploadValidation';
 import type { MentorshipFormData } from '../types';
 
 interface EditMentorshipFormProps {
@@ -143,7 +144,7 @@ const EditMentorshipForm: FC<EditMentorshipFormProps> = ({
                 <input
                     type="file"
                     ref={imageInputRef}
-                    accept="image/*"
+                    accept={getAcceptAttribute('mentorship-cover')}
                     className="hidden"
                     onChange={(e) => {
                         if (e.target.files && e.target.files[0]) {

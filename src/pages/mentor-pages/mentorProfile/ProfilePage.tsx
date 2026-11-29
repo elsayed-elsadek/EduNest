@@ -8,6 +8,8 @@ import ProfileSection from '../../../components/mentor-components/mentor-profile
 import { useMentorProfile } from '../../../hooks/Usementorprofile';
 import type { UpdateMentorProfileRequest } from '../../../types/mentor-profile.types';
 import { isSafeExternalUrl } from '../../../utils/safeExternalUrl';
+import { validateUpload, getAcceptAttribute } from '../../../utils/uploadValidation';
+import toast from 'react-hot-toast';
 
 //  Edit Modal
 interface EditModalProps {
@@ -116,7 +118,14 @@ const ProfilePage: FC = () => {
 
   const handleImageChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) uploadImage(file);
+    if (!file) return;
+    const result = validateUpload(file, 'profile-avatar');
+    if (!result.valid) {
+      toast.error(result.error ?? 'Invalid file.');
+      e.target.value = '';
+      return;
+    }
+    uploadImage(file);
   };
 
   if (loading) return (
@@ -158,7 +167,7 @@ const ProfilePage: FC = () => {
             <div className="space-y-8">
 
               {/* Profile Header — hidden input for image upload */}
-              <input ref={imageInputRef} type="file" accept="image/*"
+              <input ref={imageInputRef} type="file" accept={getAcceptAttribute('profile-avatar')}
                 className="hidden" onChange={handleImageChange} />
 
               <div className="flex items-center gap-6 p-6 border border-gray-100 rounded-2xl relative">

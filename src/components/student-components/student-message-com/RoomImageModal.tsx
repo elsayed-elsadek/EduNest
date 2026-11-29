@@ -2,6 +2,7 @@ import { useState, useRef } from 'react';
 import { Camera, X, Check } from 'lucide-react';
 import { updateRoomImage } from '../../../services/Roomchatservice';
 import { getAssetUrl } from '../../../config/env';
+import { validateUpload, getAcceptAttribute } from '../../../utils/uploadValidation';
 
 interface Props {
   roomId: number;
@@ -17,13 +18,15 @@ const RoomImageModal = ({ roomId, roomName, currentImage, onClose, onUpdated }: 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const backdropRef = useRef<HTMLDivElement>(null);
+  const backdropRef = useRef<HTMLDialogElement>(null);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (!f) return;
-    if (f.size > 5 * 1024 * 1024) {
-      setError('Image must be under 5MB');
+    const result = validateUpload(f, 'chatroom-avatar');
+    if (!result.valid) {
+      setError(result.error ?? 'Invalid file.');
+      e.target.value = '';
       return;
     }
     setFile(f);
@@ -52,11 +55,18 @@ const RoomImageModal = ({ roomId, roomName, currentImage, onClose, onUpdated }: 
   };
 
   return (
-    <div
+    <dialog
+      open
       ref={backdropRef}
+      aria-modal="true"
+      aria-label={`Change group image for ${roomName}`}
+      tabIndex={-1}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm"
       onClick={(e) => {
         if (e.target === backdropRef.current) onClose();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') onClose();
       }}
     >
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
@@ -96,7 +106,7 @@ const RoomImageModal = ({ roomId, roomName, currentImage, onClose, onUpdated }: 
             <input
               ref={inputRef}
               type="file"
-              accept="image/*"
+              accept={getAcceptAttribute('chatroom-avatar')}
               onChange={handleFileChange}
               className="hidden"
             />
@@ -141,7 +151,7 @@ const RoomImageModal = ({ roomId, roomName, currentImage, onClose, onUpdated }: 
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 };
 

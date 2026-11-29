@@ -3,6 +3,7 @@ import { useState, useRef } from 'react';
 import { X, Camera, Check } from 'lucide-react';
 import { updateRoomImage } from '../../../services/Roomchatservice';
 import { getAssetUrl } from '../../../config/env';
+import { validateUpload, getAcceptAttribute } from '../../../utils/uploadValidation';
 
 interface Props {
   roomId:        number;
@@ -23,7 +24,12 @@ const RoomImageModal = ({ roomId, roomName, currentImage, onClose, onUpdated }: 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (!f) return;
-    if (f.size > 5 * 1024 * 1024) { setError('Image must be under 5MB'); return; }
+    const result = validateUpload(f, 'chatroom-avatar');
+    if (!result.valid) {
+      setError(result.error ?? 'Invalid file.');
+      e.target.value = '';
+      return;
+    }
     setFile(f);
     setError(null);
     const reader = new FileReader();
@@ -96,7 +102,7 @@ const RoomImageModal = ({ roomId, roomName, currentImage, onClose, onUpdated }: 
             <span className="text-xs text-gray-400">PNG, JPG up to 5MB</span>
           </p>
 
-          <input ref={inputRef} type="file" accept="image/png,image/jpeg,image/webp"
+          <input ref={inputRef} type="file" accept={getAcceptAttribute('chatroom-avatar')}
             className="hidden" onChange={handleFileChange} />
 
           <button onClick={() => inputRef.current?.click()}

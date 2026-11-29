@@ -7,6 +7,7 @@ import AssimentDetailsPanel from './AssimentDetailsPanel';
 import StudentSubmissionStatus from './StudentSubmissionStatus';
 import SubmissionForm from './SubmissionForm';
 import logger from '../../../../utils/logger';
+import { validateUpload } from '../../../../utils/uploadValidation';
 
 interface AssignmentSubmissionProps {
   taskId: number;
@@ -40,6 +41,12 @@ const AssignmentSubmission = ({ taskId }: AssignmentSubmissionProps) => {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
     if (selectedFile) {
+      const result = validateUpload(selectedFile, 'task-submission');
+      if (!result.valid) {
+        toast.error(result.error ?? 'Invalid file.');
+        e.target.value = '';
+        return;
+      }
       setFile(selectedFile);
       // Keep fileUrl if set - allow both file and URL
     }
@@ -54,6 +61,14 @@ const AssignmentSubmission = ({ taskId }: AssignmentSubmissionProps) => {
     if (!file && !fileUrl.trim()) {
       toast.error('Please select a file or provide a URL');
       return;
+    }
+
+    if (file) {
+      const validation = validateUpload(file, 'task-submission');
+      if (!validation.valid) {
+        toast.error(validation.error ?? 'Invalid file.');
+        return;
+      }
     }
 
     setIsSubmitting(true);

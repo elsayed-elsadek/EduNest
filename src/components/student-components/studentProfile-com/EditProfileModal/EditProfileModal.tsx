@@ -2,6 +2,8 @@
 import { type FC, useState, useEffect } from 'react';
 import { X, Plus, Github, Linkedin, Camera } from 'lucide-react';
 import type { ProfileData } from '../../../../types/student-role-types/profile.types';
+import { validateUpload } from '../../../../utils/uploadValidation';
+import toast from 'react-hot-toast';
 
 interface EditProfileModalProps {
   isOpen:    boolean;
@@ -48,10 +50,16 @@ const EditProfileModal: FC<EditProfileModalProps> = ({
   const handleImageClick = () => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = 'image/*';
+    input.accept = 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp';
     input.onchange = (e) => {
       const file = (e.target as HTMLInputElement).files?.[0];
-      if (file) onImageChange?.(file);
+      if (!file) return;
+      const result = validateUpload(file, 'profile-avatar');
+      if (!result.valid) {
+        toast.error(result.error ?? 'Invalid file.');
+        return;
+      }
+      onImageChange?.(file);
     };
     input.click();
   };
