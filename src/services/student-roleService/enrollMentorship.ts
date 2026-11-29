@@ -5,7 +5,9 @@ import { appConfig } from '../../config/env';
 import { parseApiError } from '../errors';
 import type { JoinMentorshipSuccessResponse } from '../../types/student-role-types/studentMentorshipTypes';
 import {
+  decideJoinErrorOutcome,
   decideJoinOutcome,
+  JOIN_CONFLICT_MESSAGE,
   JOIN_OUTCOME_MESSAGES,
   type JoinOutcome,
 } from './joinOutcome';
@@ -42,8 +44,14 @@ export interface UseJoinMentorshipOptions {
   isPaid?: boolean | null;
   /** Callback fired after any successful join response with its decision. */
   onSuccess?: (outcome: JoinOutcome, result: JoinMentorshipResult) => void;
-  /** Callback fired after an error */
+  /** Callback fired after an error, with the user-facing message. */
   onError?: (message: string) => void;
+  /**
+   * Fired only for HTTP 409. Kept separate from `onError` so existing
+   * consumers keep receiving the message while the enroll page can show a
+   * safe conflict state instead of a generic failure.
+   */
+  onConflict?: () => void;
 }
 
 /**
@@ -87,10 +95,19 @@ export const useJoinMentorship = (options?: UseJoinMentorshipOptions) => {
       // The api interceptor already normalizes EB-12 envelopes; parseApiError
       // also covers services that throw the raw response body. Never surface
       // axios technical text such as "Request failed with status code 500".
-      const backendMessage = parseApiError(error).message || 'Failed to join mentorship. Please try again.';
+      const normalized = parseApiError(error);
+      const errorOutcome = decideJoinErrorOutcome(normalized);
 
-      toast.error(backendMessage);
-      options?.onError?.(backendMessage);
+      // No backend code is documented for 409, so never treat the response
+      // body as proof of enrollment or of a pending checkout. A 409 only
+      // enables the safe generic conflict state; no new request is made.
+      const message = errorOutcome.kind === 'conflict'
+        ? JOIN_CONFLICT_MESSAGE
+        : normalized.message || 'Failed to join mentorship. Please try again.';
+
+      toast.error(message);
+      options?.onError?.(message);
+      if (errorOutcome.kind === 'conflict') options?.onConflict?.();
     },
   });
 };

@@ -22,7 +22,7 @@ vi.mock('../../../config/env', () => ({
 }));
 
 import { useJoinMentorship } from '../enrollMentorship';
-import { JOIN_OUTCOME_MESSAGES } from '../joinOutcome';
+import { JOIN_CONFLICT_MESSAGE, JOIN_OUTCOME_MESSAGES } from '../joinOutcome';
 
 function makeWrapper() {
   // The app's global mutation retry is 1; the mutation itself must override it.
@@ -153,5 +153,81 @@ describe('useJoinMentorship checkout decisions', () => {
     expect(postMock).toHaveBeenCalledTimes(1);
     expect(onSuccess).not.toHaveBeenCalled();
     expect(toastMock.error).toHaveBeenCalledWith('Backend unavailable');
+  });
+});
+
+describe('useJoinMentorship HTTP 409 handling (Batch 4)', () => {
+  const conflictCases = [
+    {
+      label: 'already-enrolled wording',
+      data: {
+        errorCode: 'ERR_CONFLICT',
+        message: 'You are already enrolled in this mentorship.',
+      },
+    },
+    {
+      label: 'pending-checkout wording',
+      data: {
+        errorCode: 'ERR_BUSINESS_RULE',
+        message: 'A checkout session is already pending for this mentorship.',
+      },
+    },
+    {
+      label: 'missing errorCode',
+      data: { message: 'Conflict' },
+    },
+  ];
+
+  it.each(conflictCases)(
+    'shows only the generic conflict message for $label',
+    async ({ data }) => {
+      postMock.mockRejectedValue({ response: { status: 409, data } });
+      const onSuccess = vi.fn();
+      const onError = vi.fn();
+      const onConflict = vi.fn();
+      const { wrapper, invalidateSpy } = makeWrapper();
+
+      const { result } = renderHook(
+        () => useJoinMentorship({ isPaid: true, onSuccess, onError, onConflict }),
+        { wrapper }
+      );
+
+      await act(async () => {
+        await result.current.mutateAsync(MENTORSHIP_ID).catch(() => undefined);
+      });
+
+      expect(postMock).toHaveBeenCalledTimes(1);
+      expect(onSuccess).not.toHaveBeenCalled();
+      expect(onConflict).toHaveBeenCalledTimes(1);
+      expect(onError).toHaveBeenCalledWith(JOIN_CONFLICT_MESSAGE);
+      expect(toastMock.error).toHaveBeenCalledWith(JOIN_CONFLICT_MESSAGE);
+      expect(toastMock.error).not.toHaveBeenCalledWith(data.message);
+      expect(invalidateSpy).not.toHaveBeenCalled();
+    }
+  );
+
+  it('does not treat a non-409 error with similar wording as a conflict', async () => {
+    postMock.mockRejectedValue({
+      response: {
+        status: 500,
+        data: { errorCode: 'ERR_INTERNAL_SYSTEM', message: 'Already enrolled, try later.' },
+      },
+    });
+    const onConflict = vi.fn();
+    const onError = vi.fn();
+    const { wrapper } = makeWrapper();
+
+    const { result } = renderHook(
+      () => useJoinMentorship({ isPaid: true, onConflict, onError }),
+      { wrapper }
+    );
+
+    await act(async () => {
+      await result.current.mutateAsync(MENTORSHIP_ID).catch(() => undefined);
+    });
+
+    expect(onConflict).not.toHaveBeenCalled();
+    expect(onError).toHaveBeenCalledWith('Already enrolled, try later.');
+    expect(postMock).toHaveBeenCalledTimes(1);
   });
 });

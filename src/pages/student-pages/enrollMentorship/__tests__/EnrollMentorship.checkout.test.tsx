@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   CHECKOUT_MENTORSHIP_ID_KEY,
+  JOIN_CONFLICT_MESSAGE,
   JOIN_OUTCOME_MESSAGES,
   type JoinOutcome,
 } from '../../../../services/student-roleService/joinOutcome';
@@ -37,6 +38,7 @@ const {
           isPaid?: boolean | null;
           onSuccess?: (outcome: JoinOutcome, result: JoinMentorshipResult) => void;
           onError?: (message: string) => void;
+          onConflict?: () => void;
         }
       | null,
   },
@@ -113,6 +115,15 @@ function submitJoin() {
 function resolveJoin(outcome: JoinOutcome, result: JoinMentorshipResult = { message: 'joined' }) {
   act(() => {
     joinHookState.options?.onSuccess?.(outcome, result);
+  });
+}
+
+function rejectJoin(status: number, data: unknown, message: string) {
+  act(() => {
+    joinState.isError = true;
+    joinState.error = { response: { status, data } };
+    joinHookState.options?.onError?.(message);
+    if (status === 409) joinHookState.options?.onConflict?.();
   });
 }
 
@@ -216,14 +227,14 @@ describe('EnrollMentorship checkout behavior', () => {
     expect(screen.getByRole('button', { name: /^enrolled$/i })).toBeDisabled();
   });
 
-  it('does not redirect when the join request fails', () => {
+  it('preserves existing handling for a non-409 join failure', () => {
     joinState.isError = true;
     joinState.error = {
       response: {
-        status: 409,
+        status: 500,
         data: {
-          errorCode: 'ERR_CONFLICT',
-          message: 'You are already enrolled in this mentorship.',
+          errorCode: 'ERR_INTERNAL_SYSTEM',
+          message: 'Backend unavailable',
         },
       },
     };
@@ -233,7 +244,69 @@ describe('EnrollMentorship checkout behavior', () => {
     expect(assignMock).not.toHaveBeenCalled();
     expect(window.sessionStorage.length).toBe(0);
     expect(screen.getByText('Enrollment Failed')).toBeInTheDocument();
-    expect(screen.getByText('You are already enrolled in this mentorship.')).toBeInTheDocument();
+    expect(screen.getByText('Backend unavailable')).toBeInTheDocument();
     expect(screen.queryByText('Enrollment Successful!')).not.toBeInTheDocument();
+  });
+
+  it('treats HTTP 409 as a safe generic conflict without enrollment or Stripe claims', () => {
+    renderEnrollPage();
+    submitJoin();
+    expect(mutateMock).toHaveBeenCalledWith(MENTORSHIP_ID);
+
+    rejectJoin(
+      409,
+      {
+        errorCode: 'ERR_CONFLICT',
+        message: 'You are already enrolled in this mentorship.',
+      },
+      JOIN_CONFLICT_MESSAGE
+    );
+
+    expect(screen.getByText('Enrollment needs review')).toBeInTheDocument();
+    expect(screen.getByText(JOIN_CONFLICT_MESSAGE)).toBeInTheDocument();
+    expect(screen.queryByText('Enrollment Failed')).not.toBeInTheDocument();
+    expect(screen.queryByText('You are already enrolled in this mentorship.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Enrollment Successful!')).not.toBeInTheDocument();
+    expect(screen.queryByText('Learning page')).not.toBeInTheDocument();
+    expect(assignMock).not.toHaveBeenCalled();
+    expect(window.sessionStorage.length).toBe(0);
+    expect(mutateMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: /confirm enrollment/i })).toBeDisabled();
+  });
+
+  it('does not special-case pending-checkout wording in a 409 response', () => {
+    renderEnrollPage();
+    submitJoin();
+
+    rejectJoin(
+      409,
+      {
+        errorCode: 'ERR_BUSINESS_RULE',
+        message: 'A checkout session is already pending.',
+      },
+      JOIN_CONFLICT_MESSAGE
+    );
+
+    expect(screen.getByText('Enrollment needs review')).toBeInTheDocument();
+    expect(screen.queryByText(/checkout session is already pending/i)).not.toBeInTheDocument();
+    expect(assignMock).not.toHaveBeenCalled();
+    expect(screen.queryByText('Learning page')).not.toBeInTheDocument();
+    expect(mutateMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the UUID as a string in join calls and learning navigation', () => {
+    mockDetails(0);
+    renderEnrollPage();
+    submitJoin();
+
+    expect(mutateMock).toHaveBeenCalledWith(MENTORSHIP_ID);
+    expect(typeof mutateMock.mock.calls[0]?.[0]).toBe('string');
+
+    resolveJoin({ kind: 'direct-enroll' }, { message: 'joined' });
+    act(() => {
+      vi.runAllTimers();
+    });
+
+    expect(screen.getByText('Learning page')).toBeInTheDocument();
   });
 });

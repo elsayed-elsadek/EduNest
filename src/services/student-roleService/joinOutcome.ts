@@ -36,6 +36,24 @@ export interface JoinOutcomeInput {
   checkoutUrl: unknown;
 }
 
+/** BC-09 Batch 4 — safe classification for a failed Join request. */
+export type JoinErrorOutcome =
+  | { kind: 'conflict' }
+  | { kind: 'other' };
+
+export interface JoinErrorInput {
+  /** HTTP status from the normalized API error. */
+  status: number;
+}
+
+/**
+ * Safe generic conflict message. The live OpenAPI documents no 409 response
+ * schema, error code or example for POST /join, so the frontend cannot claim
+ * "already enrolled" or "pending checkout" without inventing a backend code.
+ */
+export const JOIN_CONFLICT_MESSAGE =
+  'This mentorship request conflicts with your current enrollment or checkout status. No new payment was started. Please check My Learning before trying again.';
+
 interface PricingDetails {
   price?: unknown;
   discountPercentage?: unknown;
@@ -117,6 +135,21 @@ export function isValidCheckoutUrl(value: unknown): value is string {
   if (!CHECKOUT_HOSTS.has(url.hostname.toLowerCase())) return false;
 
   return true;
+}
+
+/**
+ * BC-09 Batch 4 — classify a Join failure using ONLY the HTTP status.
+ *
+ * Verified live OpenAPI (2026-11-29): POST /api/v1/mentorship/{mentorshipId}/join
+ * documents only a 200 response; there is no 409 schema, no errorCode catalog
+ * and no example distinguishing "already enrolled" from "pending checkout".
+ * `errorCode` and `message` are therefore deliberately ignored here: neither
+ * can be trusted to identify a specific conflict case, and message matching
+ * would be a guess. Any 409 is handled as a generic conflict; all other
+ * statuses keep their existing error handling.
+ */
+export function decideJoinErrorOutcome(input: JoinErrorInput): JoinErrorOutcome {
+  return input.status === 409 ? { kind: 'conflict' } : { kind: 'other' };
 }
 
 /**

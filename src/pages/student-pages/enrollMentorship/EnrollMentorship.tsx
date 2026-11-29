@@ -12,6 +12,7 @@ import { getAssetUrl } from '../../../config/env';
 import {
   CHECKOUT_MENTORSHIP_ID_KEY,
   getMentorshipPaidStatus,
+  JOIN_CONFLICT_MESSAGE,
   JOIN_OUTCOME_MESSAGES,
 } from '../../../services/student-roleService/joinOutcome';
 
@@ -51,6 +52,7 @@ const EnrollMentorship = () => {
   const [enrollmentComplete, setEnrollmentComplete] = useState(false);
   const [checkoutRedirectUrl, setCheckoutRedirectUrl] = useState<string | null>(null);
   const [joinOutcomeError, setJoinOutcomeError] = useState<string | null>(null);
+  const [joinConflict, setJoinConflict] = useState(false);
 
   const joinMutation = useJoinMentorship({
     isPaid,
@@ -58,6 +60,7 @@ const EnrollMentorship = () => {
       setEnrollmentComplete(false);
       setCheckoutRedirectUrl(null);
       setJoinOutcomeError(null);
+      setJoinConflict(false);
 
       if (outcome.kind === 'direct-enroll') {
         setEnrollmentComplete(true);
@@ -82,6 +85,12 @@ const EnrollMentorship = () => {
       setEnrollmentComplete(false);
       setCheckoutRedirectUrl(null);
       setJoinOutcomeError(null);
+      setJoinConflict(false);
+    },
+    onConflict: () => {
+      // HTTP 409 is only a generic conflict: no learning navigation, no
+      // Stripe redirect, no checkout recovery and no automatic retry.
+      setJoinConflict(true);
     },
   });
 
@@ -90,6 +99,7 @@ const EnrollMentorship = () => {
     setEnrollmentComplete(false);
     setCheckoutRedirectUrl(null);
     setJoinOutcomeError(null);
+    setJoinConflict(false);
     joinMutation.mutate(normalizedId);
   };
 
@@ -248,8 +258,28 @@ const EnrollMentorship = () => {
           </div>
         )}
 
+        {/* HTTP 409: safe generic conflict — never a payment/enrollment claim */}
+        {joinConflict && (
+          <div className="mb-8 rounded-3xl border border-yellow-200 bg-yellow-50 p-6 text-yellow-900 shadow-sm">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="h-6 w-6 text-yellow-500 flex-shrink-0" />
+              <div>
+                <h2 className="text-lg font-semibold">Enrollment needs review</h2>
+                <p className="mt-1 text-sm text-yellow-900">{JOIN_CONFLICT_MESSAGE}</p>
+                <Link
+                  to="/student/learning"
+                  className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-yellow-900 hover:underline"
+                >
+                  <GraduationCap className="h-4 w-4" />
+                  Go to My Learning
+                </Link>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Error State */}
-        {joinMutation.isError && (
+        {joinMutation.isError && !joinConflict && (
           <div className="mb-8 rounded-3xl border border-red-200 bg-red-50 p-6 text-red-700 shadow-sm">
             <div className="flex items-start gap-3">
               <AlertTriangle className="h-6 w-6 text-red-500 flex-shrink-0" />
@@ -331,7 +361,7 @@ const EnrollMentorship = () => {
               <button
                 type="button"
                 onClick={handleEnroll}
-                disabled={joinMutation.isPending || enrollmentComplete || checkoutRedirectUrl !== null}
+                disabled={joinMutation.isPending || enrollmentComplete || checkoutRedirectUrl !== null || joinConflict}
                 className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-4 bg-[var(--primary-500)] text-white rounded-2xl font-bold text-lg hover:opacity-90 transition-all active:scale-95 shadow-lg shadow-blue-500/20 disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100"
               >
                 {joinMutation.isPending ? (

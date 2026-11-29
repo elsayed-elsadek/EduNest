@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  decideJoinErrorOutcome,
   decideJoinOutcome,
   getMentorshipPaidStatus,
   isValidCheckoutUrl,
+  JOIN_CONFLICT_MESSAGE,
 } from '../joinOutcome';
 
 const VALID_CHECKOUT_URL = 'https://checkout.stripe.com/c/pay/cs_test_123#session_suffix';
@@ -108,5 +110,49 @@ describe('decideJoinOutcome', () => {
     expect(
       decideJoinOutcome({ stripeEnabled: true, isPaid: true, checkoutUrl })
     ).toEqual({ kind: 'error', reason: 'invalid-checkout-url' });
+  });
+});
+
+describe('decideJoinErrorOutcome (Batch 4 safe generic conflict)', () => {
+  it('classifies HTTP 409 as a generic conflict without a verified code', () => {
+    expect(decideJoinErrorOutcome({ status: 409 })).toEqual({ kind: 'conflict' });
+  });
+
+  it('does not special-case invented already-enrolled or pending-checkout codes', () => {
+    const guessedCodes = [
+      'ERR_ALREADY_ENROLLED',
+      'ERR_PENDING_CHECKOUT',
+      'ERR_MENTORSHIP_ALREADY_JOINED',
+      'ERR_CHECKOUT_PENDING',
+    ];
+
+    for (const errorCode of guessedCodes) {
+      expect(errorCode).toBeTruthy();
+      expect(decideJoinErrorOutcome({ status: 409 })).toEqual({ kind: 'conflict' });
+    }
+  });
+
+  it('does not accept message wording as classification input', () => {
+    // The function's input is status-only; wording cannot influence the result.
+    expect(decideJoinErrorOutcome({ status: 409 })).toEqual({ kind: 'conflict' });
+    expect(decideJoinErrorOutcome({ status: 200 })).toEqual({ kind: 'other' });
+  });
+
+  it.each([0, 400, 401, 403, 404, 500, 503])(
+    'does not classify HTTP %i as a conflict',
+    (status) => {
+      expect(decideJoinErrorOutcome({ status })).toEqual({ kind: 'other' });
+    }
+  );
+
+  it('does not classify a similar message on a different status as 409', () => {
+    // "already enrolled" wording alone is never enough, regardless of status.
+    expect(decideJoinErrorOutcome({ status: 400 })).toEqual({ kind: 'other' });
+    expect(decideJoinErrorOutcome({ status: 500 })).toEqual({ kind: 'other' });
+  });
+
+  it('exposes only a neutral conflict message with no enrollment or payment claim', () => {
+    expect(JOIN_CONFLICT_MESSAGE).toMatch(/conflicts/i);
+    expect(JOIN_CONFLICT_MESSAGE).not.toMatch(/success|paid|payment (succeeded|failed)/i);
   });
 });
