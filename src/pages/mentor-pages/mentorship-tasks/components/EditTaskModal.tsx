@@ -4,6 +4,7 @@ import { getTaskById, updateTask } from '../../../../services/mentorshipsContent
 import type { UpdateTaskPayload } from '../../../../services/mentorshipsContent/task';
 import toast from 'react-hot-toast';
 import logger from '../../../../utils/logger';
+import { validateUpload, getAcceptAttribute } from '../../../../utils/uploadValidation';
 
 interface EditTaskModalProps {
     isOpen: boolean;
@@ -83,7 +84,14 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({ isOpen, onClose, taskId, 
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files.length > 0) {
-            setFile(e.target.files[0]);
+            const f = e.target.files[0];
+            const result = validateUpload(f, 'task-attachment');
+            if (!result.valid) {
+                toast.error(result.error ?? 'Invalid file.');
+                e.target.value = '';
+                return;
+            }
+            setFile(f);
         }
     };
 
@@ -302,6 +310,7 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({ isOpen, onClose, taskId, 
                                                             ref={fileInputRef}
                                                             onChange={handleFileChange}
                                                             className="hidden"
+                                                            accept={getAcceptAttribute('task-attachment')}
                                                         />
                                                     </div>
                                                 )}

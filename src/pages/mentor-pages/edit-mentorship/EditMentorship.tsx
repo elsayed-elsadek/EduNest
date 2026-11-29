@@ -17,6 +17,7 @@ import { useAuthStore } from '../../../store/authStore';
 import type { MentorshipFormData } from './types';
 import EditMentorshipForm from './components/EditMentorshipForm';
 import logger from '../../../utils/logger';
+import { validateUpload } from '../../../utils/uploadValidation';
 
 const EditMentorship: FC = () => {
   const params = useParams<{ mentorshipId?: string; id?: string }>();
@@ -133,6 +134,13 @@ const EditMentorship: FC = () => {
   };
 
   const handleImageChange = (file: File | null) => {
+    if (file) {
+      const result = validateUpload(file, 'mentorship-cover');
+      if (!result.valid) {
+        toast.error(result.error ?? 'Invalid file.');
+        return;
+      }
+    }
     setFormData((prev) => ({
       ...prev,
       coverImageFile: file,
