@@ -70,7 +70,21 @@ describe('mentorship UUID flow', () => {
   it('uses the UUID unchanged in the join request URL', async () => {
     postMock.mockResolvedValue({ data: { apiResponse: { message: 'joined' } } });
 
-    await expect(joinMentorship(mentorshipId)).resolves.toBe('joined');
+    await expect(joinMentorship(mentorshipId)).resolves.toEqual({ message: 'joined' });
+
+    expect(postMock).toHaveBeenCalledWith(`/api/v1/mentorship/${mentorshipId}/join`);
+  });
+
+  it('preserves checkoutUrl from the backend apiResponse', async () => {
+    const checkoutUrl = 'https://checkout.stripe.com/c/pay/cs_test_123#sid';
+    postMock.mockResolvedValue({
+      data: { apiResponse: { message: 'Checkout session created', checkoutUrl } },
+    });
+
+    await expect(joinMentorship(mentorshipId)).resolves.toEqual({
+      message: 'Checkout session created',
+      checkoutUrl,
+    });
 
     expect(postMock).toHaveBeenCalledWith(`/api/v1/mentorship/${mentorshipId}/join`);
   });

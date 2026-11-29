@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, AlertTriangle, CheckCircle, GraduationCap, Loader2 } from 'lucide-react';
 import { useMentorshipDetails } from '../../../services/student-roleService/mentorshipDetails.api';
@@ -9,6 +9,11 @@ import Navbar from '../../../components/student-components/common/Navbar/Navbar'
 import Footer from '../../../components/student-components/common/Footer/Footer';
 import LoadingSpinner from '../../../components/common/LoadingSpinner';
 import { getAssetUrl } from '../../../config/env';
+import {
+  CHECKOUT_MENTORSHIP_ID_KEY,
+  getMentorshipPaidStatus,
+  JOIN_OUTCOME_MESSAGES,
+} from '../../../services/student-roleService/joinOutcome';
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat('en-US', {
@@ -37,22 +42,54 @@ const EnrollMentorship = () => {
     error: detailsError,
   } = useMentorshipDetails(normalizedId, hasValidId);
 
-  const joinMutation = useJoinMentorship({
-    onSuccess: () => {
-      // Auto-navigate to the learning page after a short delay so the user sees the toast
-      setTimeout(() => {
-        navigate(`/student/learning/${normalizedId}`);
-      }, 1500);
-    },
-  });
-
   const details = useMemo<MentorshipDetails | undefined>(
     () => mentorship as MentorshipDetails | undefined,
     [mentorship]
   );
+  const isPaid = useMemo(() => getMentorshipPaidStatus(details), [details]);
+
+  const [enrollmentComplete, setEnrollmentComplete] = useState(false);
+  const [checkoutRedirectUrl, setCheckoutRedirectUrl] = useState<string | null>(null);
+  const [joinOutcomeError, setJoinOutcomeError] = useState<string | null>(null);
+
+  const joinMutation = useJoinMentorship({
+    isPaid,
+    onSuccess: (outcome) => {
+      setEnrollmentComplete(false);
+      setCheckoutRedirectUrl(null);
+      setJoinOutcomeError(null);
+
+      if (outcome.kind === 'direct-enroll') {
+        setEnrollmentComplete(true);
+        // Auto-navigate to the learning page after a short delay so the user sees the toast
+        setTimeout(() => {
+          navigate(`/student/learning/${normalizedId}`);
+        }, 1500);
+        return;
+      }
+
+      if (outcome.kind === 'redirect') {
+        setCheckoutRedirectUrl(outcome.checkoutUrl);
+        // Tab-scoped hand-off for the later return route. No token or payment data.
+        sessionStorage.setItem(CHECKOUT_MENTORSHIP_ID_KEY, normalizedId);
+        window.location.assign(outcome.checkoutUrl);
+        return;
+      }
+
+      setJoinOutcomeError(JOIN_OUTCOME_MESSAGES[outcome.reason]);
+    },
+    onError: () => {
+      setEnrollmentComplete(false);
+      setCheckoutRedirectUrl(null);
+      setJoinOutcomeError(null);
+    },
+  });
 
   const handleEnroll = () => {
     if (!hasValidId) return;
+    setEnrollmentComplete(false);
+    setCheckoutRedirectUrl(null);
+    setJoinOutcomeError(null);
     joinMutation.mutate(normalizedId);
   };
 
@@ -173,8 +210,23 @@ const EnrollMentorship = () => {
           </p>
         </div>
 
+        {/* Checkout redirect state — enrollment is not confirmed yet */}
+        {checkoutRedirectUrl && (
+          <div role="status" className="mb-8 rounded-3xl border border-blue-200 bg-blue-50 p-6 text-blue-800 shadow-sm">
+            <div className="flex items-start gap-3">
+              <Loader2 className="h-6 w-6 animate-spin text-blue-500 flex-shrink-0" />
+              <div>
+                <h2 className="text-lg font-semibold">Redirecting to secure checkout...</h2>
+                <p className="mt-1 text-sm text-blue-800">
+                  Complete payment on Stripe. Your enrollment is confirmed after payment is verified.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Success State */}
-        {joinMutation.isSuccess && (
+        {enrollmentComplete && (
           <div className="mb-8 rounded-3xl border border-emerald-200 bg-emerald-50 p-6 text-emerald-800 shadow-sm">
             <div className="flex items-start gap-3">
               <CheckCircle className="h-6 w-6 text-emerald-500 flex-shrink-0" />
@@ -206,6 +258,19 @@ const EnrollMentorship = () => {
                 <p className="mt-1 text-sm text-red-700">
                   {parseApiError(joinMutation.error).message}
                 </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Join response was successful but cannot safely enroll */}
+        {joinOutcomeError && (
+          <div className="mb-8 rounded-3xl border border-red-200 bg-red-50 p-6 text-red-700 shadow-sm">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="h-6 w-6 text-red-500 flex-shrink-0" />
+              <div>
+                <h2 className="text-lg font-semibold">Checkout could not be started</h2>
+                <p className="mt-1 text-sm text-red-700">{joinOutcomeError}</p>
               </div>
             </div>
           </div>
@@ -266,7 +331,7 @@ const EnrollMentorship = () => {
               <button
                 type="button"
                 onClick={handleEnroll}
-                disabled={joinMutation.isPending || joinMutation.isSuccess}
+                disabled={joinMutation.isPending || enrollmentComplete || checkoutRedirectUrl !== null}
                 className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-4 bg-[var(--primary-500)] text-white rounded-2xl font-bold text-lg hover:opacity-90 transition-all active:scale-95 shadow-lg shadow-blue-500/20 disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100"
               >
                 {joinMutation.isPending ? (
@@ -274,7 +339,12 @@ const EnrollMentorship = () => {
                     <Loader2 className="h-5 w-5 animate-spin" />
                     Enrolling...
                   </>
-                ) : joinMutation.isSuccess ? (
+                ) : checkoutRedirectUrl ? (
+                  <>
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    Redirecting...
+                  </>
+                ) : enrollmentComplete ? (
                   <>
                     <CheckCircle className="h-5 w-5" />
                     Enrolled

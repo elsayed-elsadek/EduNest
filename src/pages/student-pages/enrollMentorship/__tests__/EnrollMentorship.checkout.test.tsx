@@ -1,0 +1,239 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  CHECKOUT_MENTORSHIP_ID_KEY,
+  JOIN_OUTCOME_MESSAGES,
+  type JoinOutcome,
+} from '../../../../services/student-roleService/joinOutcome';
+import type {
+  JoinMentorshipResult,
+  UseJoinMentorshipOptions,
+} from '../../../../services/student-roleService/enrollMentorship';
+
+const VALID_CHECKOUT_URL = 'https://checkout.stripe.com/c/pay/cs_test_123#session_suffix';
+const MENTORSHIP_ID = '88bef39c-b25c-4089-af25-49dcaaa18711';
+
+const {
+  detailsMock,
+  mutateMock,
+  joinState,
+  joinHookState,
+  assignMock,
+  redirectCalls,
+} = vi.hoisted(() => ({
+  detailsMock: vi.fn(),
+  mutateMock: vi.fn(),
+  joinState: {
+    isPending: false,
+    isSuccess: false,
+    isError: false,
+    error: null as unknown,
+  },
+  joinHookState: {
+    options: null as
+      | {
+          isPaid?: boolean | null;
+          onSuccess?: (outcome: JoinOutcome, result: JoinMentorshipResult) => void;
+          onError?: (message: string) => void;
+        }
+      | null,
+  },
+  assignMock: vi.fn(),
+  redirectCalls: [] as Array<{
+    url: string;
+    storedMentorshipId: string | null;
+    storageLength: number;
+  }>,
+}));
+
+vi.mock('../../../../services/student-roleService/mentorshipDetails.api', () => ({
+  useMentorshipDetails: (...args: unknown[]) => detailsMock(...args),
+}));
+
+vi.mock('../../../../services/student-roleService/enrollMentorship', () => ({
+  useJoinMentorship: (options: UseJoinMentorshipOptions) => {
+    joinHookState.options = options;
+    return { mutate: mutateMock, ...joinState };
+  },
+}));
+
+vi.mock('../../../../components/student-components/common/Navbar/Navbar', () => ({
+  default: () => null,
+}));
+
+vi.mock('../../../../components/student-components/common/Footer/Footer', () => ({
+  default: () => null,
+}));
+
+vi.mock('../../../../components/common/LoadingSpinner', () => ({
+  default: () => null,
+}));
+
+import EnrollMentorship from '../EnrollMentorship';
+
+function mockDetails(finalPrice: number) {
+  detailsMock.mockReturnValue({
+    data: {
+      id: MENTORSHIP_ID,
+      title: 'Stripe mentorship',
+      subtitle: 'Test details',
+      category: 'Testing',
+      difficultyLevel: 'ALL_LEVEL',
+      duration: 3,
+      price: 100,
+      discountPercentage: finalPrice === 0 ? 100 : 20,
+      finalPrice,
+      priceAfterDiscount: finalPrice,
+      coverImageUrl: null,
+      mentorName: 'Test Mentor',
+    },
+    isLoading: false,
+    isError: false,
+    error: null,
+  });
+}
+
+function renderEnrollPage() {
+  return render(
+    <MemoryRouter initialEntries={[`/mentorships/${MENTORSHIP_ID}/enroll`]}>
+      <Routes>
+        <Route path="/mentorships/:mentorshipId/enroll" element={<EnrollMentorship />} />
+        <Route path="/student/learning/:mentorshipId" element={<div>Learning page</div>} />
+      </Routes>
+    </MemoryRouter>
+  );
+}
+
+function submitJoin() {
+  fireEvent.click(screen.getByRole('button', { name: /confirm enrollment/i }));
+}
+
+function resolveJoin(outcome: JoinOutcome, result: JoinMentorshipResult = { message: 'joined' }) {
+  act(() => {
+    joinHookState.options?.onSuccess?.(outcome, result);
+  });
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.clearAllMocks();
+  window.sessionStorage.clear();
+  Object.defineProperty(window, 'scrollTo', { value: vi.fn(), writable: true });
+
+  joinState.isPending = false;
+  joinState.isSuccess = false;
+  joinState.isError = false;
+  joinState.error = null;
+  joinHookState.options = null;
+  redirectCalls.length = 0;
+
+  assignMock.mockImplementation((url: string) => {
+    redirectCalls.push({
+      url,
+      storedMentorshipId: window.sessionStorage.getItem(CHECKOUT_MENTORSHIP_ID_KEY),
+      storageLength: window.sessionStorage.length,
+    });
+  });
+  vi.stubGlobal('location', { assign: assignMock });
+  mockDetails(80);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+describe('EnrollMentorship checkout behavior', () => {
+  it('persists the UUID before redirecting a paid mentorship and does not claim enrollment', () => {
+    renderEnrollPage();
+
+    expect(joinHookState.options?.isPaid).toBe(true);
+    submitJoin();
+    expect(mutateMock).toHaveBeenCalledWith(MENTORSHIP_ID);
+
+    resolveJoin(
+      { kind: 'redirect', checkoutUrl: VALID_CHECKOUT_URL },
+      { message: 'Checkout session created', checkoutUrl: VALID_CHECKOUT_URL }
+    );
+
+    expect(assignMock).toHaveBeenCalledTimes(1);
+    expect(redirectCalls).toEqual([
+      {
+        url: VALID_CHECKOUT_URL,
+        storedMentorshipId: MENTORSHIP_ID,
+        storageLength: 1,
+      },
+    ]);
+    expect(window.sessionStorage.getItem(CHECKOUT_MENTORSHIP_ID_KEY)).toBe(MENTORSHIP_ID);
+    expect(screen.getByText('Redirecting to secure checkout...')).toBeInTheDocument();
+    expect(screen.queryByText('Enrollment Successful!')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^enrolled$/i })).not.toBeInTheDocument();
+    expect(screen.queryByText('Learning page')).not.toBeInTheDocument();
+  });
+
+  it('shows an error and does not redirect when a paid mentorship has no checkoutUrl', () => {
+    renderEnrollPage();
+    submitJoin();
+
+    resolveJoin({ kind: 'error', reason: 'paid-without-checkout-url' });
+
+    expect(assignMock).not.toHaveBeenCalled();
+    expect(window.sessionStorage.length).toBe(0);
+    expect(screen.getByText(JOIN_OUTCOME_MESSAGES['paid-without-checkout-url'])).toBeInTheDocument();
+    expect(screen.queryByText('Enrollment Successful!')).not.toBeInTheDocument();
+  });
+
+  it('keeps the previous success behavior for a free mentorship', () => {
+    mockDetails(0);
+    renderEnrollPage();
+
+    expect(joinHookState.options?.isPaid).toBe(false);
+    submitJoin();
+    resolveJoin({ kind: 'direct-enroll' }, { message: 'joined' });
+
+    expect(assignMock).not.toHaveBeenCalled();
+    expect(window.sessionStorage.length).toBe(0);
+    expect(screen.getByText('Enrollment Successful!')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^enrolled$/i })).toBeDisabled();
+
+    act(() => {
+      vi.runAllTimers();
+    });
+    expect(screen.getByText('Learning page')).toBeInTheDocument();
+  });
+
+  it('preserves legacy direct enrollment when checkout is disabled', () => {
+    // With STRIPE_ENABLED=false the hook returns direct-enroll even for a paid
+    // mentorship; the page must not force a checkout redirect from cached price.
+    renderEnrollPage();
+    submitJoin();
+    resolveJoin({ kind: 'direct-enroll' }, { message: 'joined' });
+
+    expect(assignMock).not.toHaveBeenCalled();
+    expect(screen.getByText('Enrollment Successful!')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^enrolled$/i })).toBeDisabled();
+  });
+
+  it('does not redirect when the join request fails', () => {
+    joinState.isError = true;
+    joinState.error = {
+      response: {
+        status: 409,
+        data: {
+          errorCode: 'ERR_CONFLICT',
+          message: 'You are already enrolled in this mentorship.',
+        },
+      },
+    };
+
+    renderEnrollPage();
+
+    expect(assignMock).not.toHaveBeenCalled();
+    expect(window.sessionStorage.length).toBe(0);
+    expect(screen.getByText('Enrollment Failed')).toBeInTheDocument();
+    expect(screen.getByText('You are already enrolled in this mentorship.')).toBeInTheDocument();
+    expect(screen.queryByText('Enrollment Successful!')).not.toBeInTheDocument();
+  });
+});
