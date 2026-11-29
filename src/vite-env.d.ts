@@ -22,6 +22,13 @@ interface ImportMetaEnv {
    * falls back to the local service in development.
    */
   readonly VITE_CHATBOT_API_URL?: string;
+
+  /**
+   * Opt-in flag for the Stripe checkout flow. Only the exact string `"true"`
+   * enables it; missing, empty, `"false"`, `"1"`, `"TRUE"` and other values
+   * leave Stripe disabled.
+   */
+  readonly VITE_STRIPE_ENABLED?: string;
 }
 
 interface ImportMeta {
