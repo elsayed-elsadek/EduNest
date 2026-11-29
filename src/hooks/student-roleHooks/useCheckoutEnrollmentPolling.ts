@@ -50,10 +50,27 @@ export interface CheckoutEnrollmentPollingResult {
   attempt: number;
 }
 
+export interface CheckoutEnrollmentPollingOptions {
+  /** Maximum number of polling attempts. Defaults to the existing CheckoutReturn ceiling. */
+  maxAttempts?: number;
+  /** Delay between attempts in milliseconds. Defaults to the existing 2s tick. */
+  intervalMs?: number;
+  /** Hard ceiling for the whole polling window in milliseconds. */
+  timeoutMs?: number;
+  /** Increment to trigger a fresh polling run (manual retry). */
+  retryToken?: number;
+}
+
 export function useCheckoutEnrollmentPolling(
-  mentorshipId: string | null
+  mentorshipId: string | null,
+  options?: CheckoutEnrollmentPollingOptions
 ): CheckoutEnrollmentPollingResult {
   const queryClient = useQueryClient();
+  const maxAttempts = options?.maxAttempts ?? MAX_POLL_ATTEMPTS;
+  const intervalMs = options?.intervalMs ?? POLL_INTERVAL_MS;
+  const timeoutMs = options?.timeoutMs ?? POLL_TIMEOUT_MS;
+  const retryToken = options?.retryToken ?? 0;
+
   const [phase, setPhase] = useState<CheckoutEnrollmentPhase>(
     mentorshipId ? 'checking' : 'invalid'
   );
@@ -95,10 +112,10 @@ export function useCheckoutEnrollmentPolling(
       if (cancelled) return;
       controller.abort();
       finish('pending');
-    }, POLL_TIMEOUT_MS);
+    }, timeoutMs);
 
     const hasNoAttemptsLeft = () =>
-      attempts >= MAX_POLL_ATTEMPTS || Date.now() - startedAt >= POLL_TIMEOUT_MS;
+      attempts >= maxAttempts || Date.now() - startedAt >= timeoutMs;
 
     const scheduleNext = () => {
       if (cancelled) return;
@@ -108,7 +125,7 @@ export function useCheckoutEnrollmentPolling(
       }
       timers.poll = setTimeout(() => {
         void runAttempt();
-      }, POLL_INTERVAL_MS);
+      }, intervalMs);
     };
 
     const runAttempt = async () => {
@@ -164,7 +181,7 @@ export function useCheckoutEnrollmentPolling(
       clearTimers();
       controller.abort();
     };
-  }, [mentorshipId, queryClient]);
+  }, [mentorshipId, queryClient, maxAttempts, intervalMs, timeoutMs, retryToken]);
 
   return { phase, attempt };
 }

@@ -1,5 +1,7 @@
 import React, { memo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useHomeImages } from '../hooks/useHomeImages';
+import PaymentReturn from './student-pages/checkoutReturn/PaymentReturn';
 import ServicesSection from '../components/home/ServicesSection';
 import WhyChooseUsSection from '../components/home/WhyChooseUsSection';
 import MentorshipsSection from '../components/home/MentorshipsSection';
@@ -13,7 +15,13 @@ import HeroSection from '../components/home/HeroSection';
 
 
 const Home: React.FC = () => {
+  const [searchParams] = useSearchParams();
   const img = useHomeImages();
+
+  const payment = searchParams.get('payment');
+  if (payment === 'success' || payment === 'cancelled') {
+    return <PaymentReturn />;
+  }
 
   return (
     <div className="min-h-screen bg-white">
