@@ -1,5 +1,6 @@
 
 import api from '../api';
+import { getRequiredApiResponseKey } from '../apiResponseKeys';
 import type {
   Quiz,
   Question,
@@ -11,12 +12,20 @@ import axios from 'axios';
 
 export const getQuizDetails = async (id: number): Promise<Quiz> => {
   const response = await api.get(`/api/v1/quiz/${id}`);
-  return response.data.apiResponse['Quiz Details'];
+  return getRequiredApiResponseKey<Quiz>(
+    response.data?.apiResponse,
+    'Quiz Details',
+    'student quiz details apiResponse',
+  );
 };
 
 export const getQuizQuestions = async (quizId: number): Promise<Question[]> => {
   const response = await api.get(`/api/v1/question/student/fetch/${quizId}`);
-  return response.data.apiResponse['Quiz Questions'];
+  return getRequiredApiResponseKey<Question[]>(
+    response.data?.apiResponse,
+    'Quiz Questions',
+    'student quiz questions apiResponse',
+  );
 };
 
 export const submitQuizAnswers = async (
