@@ -162,11 +162,7 @@ export const createTask = async (
     }
 
     const raw = await handleRequest(
-      api.post("api/v1/task", formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data'
-        }
-      })
+      api.post("api/v1/task", formData)
     );
 
     return raw;
@@ -226,11 +222,7 @@ export const updateTask = async (
     }
 
     const raw = await handleRequest(
-      api.patch(`api/v1/task/${id}`, formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data'
-        }
-      })
+      api.patch(`api/v1/task/${id}`, formData)
     );
 
     return raw;

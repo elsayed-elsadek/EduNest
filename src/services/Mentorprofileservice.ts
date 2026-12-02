@@ -54,9 +54,7 @@ export const updateMentorProfileImage = async (file: File): Promise<string | nul
   formData.append('image', file);
 
   const res = await handleRequest(
-    api.patch('mentor/profile/image', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    }),
+    api.patch('mentor/profile/image', formData),
   );
 
   const profileImageUrl = getOptionalApiResponseKey<unknown>(

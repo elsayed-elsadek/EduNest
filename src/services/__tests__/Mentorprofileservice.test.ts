@@ -133,8 +133,8 @@ describe('Mentorprofileservice - BC-08 Batch 3', () => {
     expect(apiMock.patch).toHaveBeenCalledWith(
       'mentor/profile/image',
       expect.any(FormData),
-      { headers: { 'Content-Type': 'multipart/form-data' } },
     );
+    expect(apiMock.patch.mock.calls[0]).toHaveLength(2);
     expect(result).toBe('/uploads/new-avatar.png');
   });
 

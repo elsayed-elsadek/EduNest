@@ -184,11 +184,7 @@ export async function changeMentorshipCoverImage(
     const formData = new FormData();
     formData.append('image', imageFile);
 
-    const response = await api.post<unknown>(`api/v1/mentorship/${mentorshipId}/change-cover-image`, formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
+    const response = await api.post<unknown>(`api/v1/mentorship/${mentorshipId}/change-cover-image`, formData);
 
     const raw = response.data as Record<string, unknown> | null;
     if (raw && typeof raw === 'object') {
