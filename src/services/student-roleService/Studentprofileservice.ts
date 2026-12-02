@@ -25,8 +25,6 @@ export const updateStudentProfileImage = (image: File):
   const form = new FormData();
   form.append('image', image);
   return handleRequest(
-    api.patch('student/profile/image', form, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    })
+    api.patch('student/profile/image', form)
   );
 };

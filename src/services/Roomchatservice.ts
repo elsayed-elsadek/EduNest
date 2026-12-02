@@ -67,9 +67,7 @@ export const joinRoom = (roomId: number) =>
 export const updateRoomImage = (roomId: number, image: File) => {
   const form = new FormData();
   form.append('image', image);
-  return handleRequest(api.put(`api/v1/chat-room/${roomId}/image`, form, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  }));
+  return handleRequest(api.put(`api/v1/chat-room/${roomId}/image`, form));
 };
 
 // PATCH /api/v1/chat-room/{roomId}/messages/{messageId}?content=xxx

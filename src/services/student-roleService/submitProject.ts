@@ -38,11 +38,7 @@ export const submitProject = async (
     const url = `api/v1/project/${projectId}/submissions${params.toString() ? '?' + params.toString() : ''}`;
 
     const raw = await handleRequest(
-      api.post<ProjectSubmissionResponse>(url, formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data'
-        }
-      })
+      api.post<ProjectSubmissionResponse>(url, formData)
     );
 
     if (raw?.apiResponse && typeof raw.apiResponse === 'object') {

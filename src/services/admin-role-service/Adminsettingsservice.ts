@@ -34,9 +34,7 @@ export const updateAdminImage = (image: File):
   Promise<{ apiResponse: { profileImageUrl?: string } }> => {
   const form = new FormData();
   form.append('image', image);
-  return handle(api.patch('admin/profile/image', form, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  }));
+  return handle(api.patch('admin/profile/image', form));
 };
 
 // POST /admin/profile/change-email/request?newEmail=xxx

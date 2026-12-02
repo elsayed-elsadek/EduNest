@@ -32,11 +32,7 @@ export const submitTask = async (
     const url = `api/v1/task-submission/${taskId}${params.toString() ? '?' + params.toString() : ''}`;
 
     const raw = await handleRequest(
-      api.post(url, formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data'
-        }
-      })
+      api.post(url, formData)
     );
 
     const data = raw as Record<string, unknown>;
