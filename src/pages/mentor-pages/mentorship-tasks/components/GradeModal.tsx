@@ -1,14 +1,12 @@
 import type { FC } from 'react';
 import { useState } from 'react';
-import { X, Send, Award, Paperclip, AlertCircle, Star } from 'lucide-react';
+import { ExternalLink, X, Send, Award, AlertCircle, Star } from 'lucide-react';
 import FileViewer from '../../../../components/common/FileViewer';
-import { resolveFirstFileUrl, buildFullFileUrl } from '../../../../utils/fileUrl';
+import { isSafeExternalUrl } from '../../../../utils/safeExternalUrl';
 import type { GradePayload } from '../../../../services/mentorshipsContent/task';
-import { isValidFileResourceId } from '../../../../services/fileApi';
 import { gradeTaskSubmission } from '../../../../services/mentorshipsContent/task';
 import toast from 'react-hot-toast';
 import type { GradeModalProps } from './types';
-import { openExternalUrl } from '../../../../utils/safeExternalUrl';
 
 const GradeModal: FC<GradeModalProps> = ({ submission, maxPoints, onClose, onGraded }) => {
     const [score, setScore] = useState<string>(
@@ -16,6 +14,14 @@ const GradeModal: FC<GradeModalProps> = ({ submission, maxPoints, onClose, onGra
     );
     const [feedback, setFeedback] = useState<string>(submission.feedback || '');
     const [submitting, setSubmitting] = useState(false);
+
+    const rawExternalFileUrl = submission.fileUrl?.trim() ?? '';
+    const safeExternalFileUrl =
+        !submission.uploadedFilePath &&
+        /^https?:\/\//i.test(rawExternalFileUrl) &&
+        isSafeExternalUrl(rawExternalFileUrl)
+            ? rawExternalFileUrl
+            : '';
 
     const handleSubmit = async () => {
         const parsedScore = Number(score);
@@ -79,35 +85,29 @@ const GradeModal: FC<GradeModalProps> = ({ submission, maxPoints, onClose, onGra
                             <AlertCircle size={12} /> Late Submission
                         </span>
                     )}
-
-                    {/* File Submission */}
-                    {submission.uploadedFilePath && (
-                        <div className="w-full mt-0.5">
-                            <button
-                                onClick={() => openExternalUrl(buildFullFileUrl(submission.uploadedFilePath))}
-                                className="flex items-center gap-3 w-full px-4 py-2.5 bg-blue-50 border border-blue-200 text-blue-700 rounded-xl text-sm font-semibold hover:bg-blue-100 hover:border-blue-300 transition-colors cursor-pointer"
-                            >
-                                <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center shrink-0">
-                                    <Paperclip size={15} className="text-white" />
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                    <p className="text-xs text-blue-500 mb-0.5">Student Submission File</p>
-                                    <p className="truncate text-blue-800">{submission.uploadedFilePath?.split('/').pop() ?? 'Open File'}</p>
-                                </div>
-                            </button>
-                        </div>
-                    )}
                 </div>
 
                 {/* Inline preview - تعديل الارتفاع إلى h-[200px] لتقليل الطول العام */}
-                {isValidFileResourceId(submission.submissionId) && submission.uploadedFilePath && (
+                {submission.uploadedFilePath && (
                     <div className="px-6 pb-1">
-                        <FileViewer resource={{ kind: 'task-submission', submissionId: submission.submissionId }} height="h-[150px]" />
+                        <FileViewer
+                            resource={{ kind: 'task-submission', submissionId: submission.submissionId }}
+                            fileName={submission.uploadedFilePath.split('/').pop() ?? undefined}
+                            height="h-[150px]"
+                        />
                     </div>
                 )}
-                {!submission.uploadedFilePath && resolveFirstFileUrl(submission.fileUrl) && (
+                {safeExternalFileUrl && (
                     <div className="px-6 pb-1">
-                        <FileViewer url={resolveFirstFileUrl(submission.fileUrl)} height="h-[150px]" />
+                        <a
+                            href={safeExternalFileUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 text-sm font-medium text-[var(--primary-500)] hover:text-[var(--primary-dark)] underline break-all"
+                        >
+                            <ExternalLink className="w-4 h-4 shrink-0" />
+                            View submitted link
+                        </a>
                     </div>
                 )}
 

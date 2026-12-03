@@ -1,9 +1,10 @@
 
 
-import React from 'react';
-import { Award, CheckCircle, Clock, AlertCircle, Download, Link } from 'lucide-react';
+import React, { useState } from 'react';
+import { Award, CheckCircle, Clock, AlertCircle, Download, Link, X } from 'lucide-react';
 import type { TaskSubmission, ProjectStatistics } from '../../../../services/projectService';
-import { getAssetUrl } from '../../../../config/env';
+import FileViewer from '../../../../components/common/FileViewer';
+import { isValidFileResourceId } from '../../../../services/fileApi';
 import { isSafeExternalUrl } from '../../../../utils/safeExternalUrl';
 
 type Props = {
@@ -23,20 +24,17 @@ export const ProjectSubmissionsTable: React.FC<Props> = ({
   onPageChange,
   onOpenGradeModal,
 }) => {
+  const [filePreviewSubmission, setFilePreviewSubmission] = useState<TaskSubmission | null>(null);
 
   const getLinkUrl = (sub: TaskSubmission): string | null => {
     return sub.fileUrl && sub.fileUrl.trim() !== '' ? sub.fileUrl : null;
   };
 
-  const getFileUrl = (sub: TaskSubmission): string | null => {
-    if (sub.uploadedFilePath && sub.uploadedFilePath.trim() !== '') {
-      const filename = sub.uploadedFilePath.split('/').pop();
-      return getAssetUrl(`/uploads/submissions/${filename}`) ?? null;
-    }
-    return null;
-  };
+  const hasUploadedFile = (sub: TaskSubmission): boolean =>
+    !!sub.uploadedFilePath && sub.uploadedFilePath.trim() !== '';
 
   return (
+    <>
     <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden mt-6">
       <div className="p-5 border-b border-gray-100 flex justify-between items-center">
         <h2 className="text-lg font-bold text-gray-900">Student Submissions</h2>
@@ -118,15 +116,14 @@ export const ProjectSubmissionsTable: React.FC<Props> = ({
 
                   {/* File Column */}
                   <td className="p-4">
-                    {isSafeExternalUrl(getFileUrl(sub)) ? (
-                      <a
-                        href={getFileUrl(sub)!}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                    {hasUploadedFile(sub) && isValidFileResourceId(sub.submissionId) ? (
+                      <button
+                        type="button"
+                        onClick={() => setFilePreviewSubmission(sub)}
                         className="inline-flex items-center gap-1.5 text-indigo-600 hover:text-indigo-800 text-sm font-medium"
                       >
                         <Download size={14} className="flex-shrink-0" /> View File
-                      </a>
+                      </button>
                     ) : (
                       <span className="text-gray-400 text-sm">-</span>
                     )}
@@ -188,5 +185,34 @@ export const ProjectSubmissionsTable: React.FC<Props> = ({
         </div>
       )}
     </div>
+
+    {filePreviewSubmission && isValidFileResourceId(filePreviewSubmission.submissionId) && (
+      <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 p-4">
+        <div className="bg-white rounded-xl shadow-xl w-full max-w-4xl overflow-hidden flex flex-col max-h-[90vh]">
+          <div className="p-4 border-b border-gray-100 flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <h3 className="text-base font-semibold text-gray-900 truncate">Submission File</h3>
+              <p className="text-sm text-gray-500 truncate">{filePreviewSubmission.studentFullName}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setFilePreviewSubmission(null)}
+              className="p-2 rounded-lg hover:bg-gray-100 text-gray-500"
+              aria-label="Close file preview"
+            >
+              <X size={18} />
+            </button>
+          </div>
+          <div className="p-4 overflow-auto">
+            <FileViewer
+              resource={{ kind: 'project-submission', submissionId: filePreviewSubmission.submissionId }}
+              fileName={filePreviewSubmission.uploadedFilePath?.split('/').pop() ?? undefined}
+              height="h-[60vh]"
+            />
+          </div>
+        </div>
+      </div>
+    )}
+    </>
   );
 };

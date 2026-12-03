@@ -1,5 +1,4 @@
 import { FileText, Calendar, Clock, Award, ExternalLink } from 'lucide-react';
-import { getAssetUrl } from '../../../../config/env';
 import type { StudentTaskDetails } from '../../../../services/student-roleService/submitTask';
 import FileViewer from '../../../../components/common/FileViewer';
 import { isValidFileResourceId } from '../../../../services/fileApi';
@@ -10,19 +9,12 @@ interface AssimentDetailsPanelProps {
 }
 
 const AssimentDetailsPanel = ({ taskDetails }: AssimentDetailsPanelProps) => {
-  // Build URL helper
-  const buildUrl = (candidate?: string | null): string => {
-    if (!candidate) return '';
-    const trimmed = String(candidate).trim();
-    if (!trimmed) return '';
-    const clean = trimmed.replace(/^\/?app\//, '');
-    return getAssetUrl(clean) ?? '';
-  };
-
-  // Separate functions for file and link
-  const getLinkUrl = () => buildUrl(taskDetails?.attachmentUrl);
+  // External resource links only: do not convert private relative paths into /uploads URLs.
+  const rawLink = taskDetails?.attachmentUrl?.trim() ?? '';
+  const safeExternalLink =
+    /^https?:\/\//i.test(rawLink) && isSafeExternalUrl(rawLink) ? rawLink : '';
   const hasFile = !!taskDetails?.uploadedAttachmentPath;
-  const hasLink = !!taskDetails?.attachmentUrl;
+  const hasLink = !!safeExternalLink;
   const hasValidTaskId = isValidFileResourceId(taskDetails?.taskId);
 
   return (
@@ -91,7 +83,7 @@ const AssimentDetailsPanel = ({ taskDetails }: AssimentDetailsPanelProps) => {
             <h4 className="font-semibold text-slate-800 mb-3">Resources</h4>
             <div className="space-y-3">
               {/* Link Resource */}
-              {getLinkUrl() && (
+              {hasLink && (
                 <div className="flex items-center justify-between p-4 bg-amber-50 rounded-xl">
                   <div className="flex items-center gap-2">
                     <ExternalLink className="w-5 h-5 text-amber-600" />
@@ -102,7 +94,7 @@ const AssimentDetailsPanel = ({ taskDetails }: AssimentDetailsPanelProps) => {
                   </div>
 
                   <a
-                    href={isSafeExternalUrl(getLinkUrl()) ? getLinkUrl() : undefined}
+                    href={safeExternalLink}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center gap-1.5 text-sm bg-amber-600 text-white px-3 py-1.5 rounded-lg hover:bg-amber-700 font-medium transition-colors"

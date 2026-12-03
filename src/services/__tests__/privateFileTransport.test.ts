@@ -67,6 +67,7 @@ interface CapturedRequest {
   url?: string;
   auth?: string;
   responseType?: string;
+  withCredentials?: boolean;
 }
 
 function jsonBlob(value: unknown): Blob {
@@ -104,6 +105,7 @@ function stubAdapter(
           ? config.headers.Authorization
           : undefined,
       responseType: config.responseType,
+      withCredentials: config.withCredentials,
     });
 
     const seenCalls = calls.filter((call) => call.url === config.url).length;
@@ -167,6 +169,7 @@ describe('getPrivateFileBlob — successful transport', () => {
         responseType: 'blob',
         auth: `Bearer ${TOKEN}`,
       });
+      expect(calls[0].withCredentials).toBeFalsy();
       expect(calls[0].url).not.toContain('/api/v1');
     },
   );
@@ -226,6 +229,16 @@ describe('getPrivateFileBlob — shared authentication', () => {
     expect(calls[0].auth).toBe(`Bearer ${TOKEN}`);
     expect(calls[0].auth).not.toBe(TOKEN);
     expect(calls[0].auth?.split('Bearer ').length).toBe(2);
+  });
+
+  it('does not enable credentialed browser cookies on the shared transport', async () => {
+    getAuthTokenMock.mockReturnValue(TOKEN);
+    const calls = stubAdapter(() => ({ status: 200, data: new Blob(['x']) }));
+
+    await getPrivateFileBlob({ kind: 'task-submission', submissionId: 1 });
+
+    expect(api.defaults.withCredentials).toBeFalsy();
+    expect(calls[0].withCredentials).toBeFalsy();
   });
 
   it('sends no Authorization header when the interceptor has no token', async () => {

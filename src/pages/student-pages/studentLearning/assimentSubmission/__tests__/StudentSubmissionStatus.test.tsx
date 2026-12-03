@@ -51,4 +51,64 @@ describe('StudentSubmissionStatus', () => {
       submissionId: '11111111-2222-3333-4444-555555555555',
     });
   });
+
+  it('renders a safe absolute external submissionUrl as a link', () => {
+    const taskDetails = {
+      taskId: 41,
+      submissionId: '11111111-2222-3333-4444-555555555555',
+      submissionStatus: 'SUBMITTED',
+      score: null,
+      totalPoints: 10,
+      feedback: null,
+      mentorPhoto: null,
+      mentorName: null,
+      submissionUrl: 'https://example.com/my-work',
+      uploadedSubmissionPath: null,
+    } as any;
+
+    render(<StudentSubmissionStatus taskDetails={taskDetails} />);
+    expect(screen.getByRole('link', { name: /view submission/i })).toHaveAttribute(
+      'href',
+      'https://example.com/my-work',
+    );
+  });
+
+  it('does not render relative or unsafe submissionUrl values as links', () => {
+    const { container, rerender } = render(
+      <StudentSubmissionStatus
+        taskDetails={{
+          taskId: 41,
+          submissionId: '11111111-2222-3333-4444-555555555555',
+          submissionStatus: 'SUBMITTED',
+          score: null,
+          totalPoints: 10,
+          feedback: null,
+          mentorPhoto: null,
+          mentorName: null,
+          submissionUrl: '/uploads/submissions/private.pdf',
+          uploadedSubmissionPath: null,
+        } as any}
+      />,
+    );
+    expect(screen.queryByRole('link', { name: /view submission/i })).toBeNull();
+    expect(container.querySelector('a[href*="/uploads/"]')).toBeNull();
+
+    rerender(
+      <StudentSubmissionStatus
+        taskDetails={{
+          taskId: 41,
+          submissionId: '11111111-2222-3333-4444-555555555555',
+          submissionStatus: 'SUBMITTED',
+          score: null,
+          totalPoints: 10,
+          feedback: null,
+          mentorPhoto: null,
+          mentorName: null,
+          submissionUrl: 'data:text/html,bad',
+          uploadedSubmissionPath: null,
+        } as any}
+      />,
+    );
+    expect(screen.queryByRole('link', { name: /view submission/i })).toBeNull();
+  });
 });

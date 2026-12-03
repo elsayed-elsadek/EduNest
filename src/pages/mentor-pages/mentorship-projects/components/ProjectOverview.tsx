@@ -1,8 +1,8 @@
 import React from 'react';
-import { buildFullFileUrl } from '../../../../utils/fileUrl';
 import type { ProjectStatistics } from '../../../../services/projectService';
 import FileViewer from '../../../../components/common/FileViewer';
 import { isValidFileResourceId } from '../../../../services/fileApi';
+import { isSafeExternalUrl } from '../../../../utils/safeExternalUrl';
 
 type Props = {
   stats: ProjectStatistics | null;
@@ -12,8 +12,12 @@ type Props = {
 export const ProjectOverview: React.FC<Props> = ({ stats, projectId }) => {
   if (!stats) return null;
 
+  const rawAttachmentLink = stats.attachmentUrl?.trim() ?? '';
+  const safeAttachmentLink = /^https?:\/\//i.test(rawAttachmentLink) && isSafeExternalUrl(rawAttachmentLink)
+    ? rawAttachmentLink
+    : '';
   const hasOverview = Boolean(
-    stats.goal || stats.brief || stats.attachmentUrl || stats.uploadedAttachmentPath
+    stats.goal || stats.brief || safeAttachmentLink || stats.uploadedAttachmentPath
   );
   if (!hasOverview) return null;
 
@@ -41,13 +45,13 @@ export const ProjectOverview: React.FC<Props> = ({ stats, projectId }) => {
       )}
 
       {/* الصف الثاني: أدوات عرض الملفات بجانب بعضها */}
-      {(stats.attachmentUrl || stats.uploadedAttachmentPath) && (
+      {(safeAttachmentLink || stats.uploadedAttachmentPath) && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {stats.attachmentUrl && (
+          {safeAttachmentLink && (
             <div className="space-y-2">
               <p className="text-sm font-semibold text-blue-700">Description</p>
               <div className="h-[320px]">
-                <FileViewer url={buildFullFileUrl(stats.attachmentUrl)} height="h-[250px]" />
+                <FileViewer url={safeAttachmentLink} height="h-[250px]" />
               </div>
             </div>
           )}
