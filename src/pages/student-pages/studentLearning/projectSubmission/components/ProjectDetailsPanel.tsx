@@ -1,5 +1,4 @@
 import { FileText, Calendar, Award, Target, ExternalLink } from 'lucide-react';
-import { buildFullFileUrl } from '../../../../../utils/fileUrl';
 import type { StudentProjectDetails } from '../../../../../services/student-roleService/submitProject';
 import FileViewer from '../../../../../components/common/FileViewer';
 import { isValidFileResourceId } from '../../../../../services/fileApi';
@@ -10,10 +9,12 @@ interface ProjectDetailsPanelProps {
 }
 
 const ProjectDetailsPanel = ({ projectDetails }: ProjectDetailsPanelProps) => {
-  // Separate functions for file and link
-  const getLinkUrl = () => buildFullFileUrl(projectDetails?.descriptionUrl);
+  // External resource links only: do not convert private relative paths into /uploads URLs.
+  const rawLink = projectDetails?.descriptionUrl?.trim() ?? '';
+  const safeExternalLink =
+    /^https?:\/\//i.test(rawLink) && isSafeExternalUrl(rawLink) ? rawLink : '';
   const hasFile = !!projectDetails?.attachmentPath;
-  const hasLink = !!projectDetails?.descriptionUrl;
+  const hasLink = !!safeExternalLink;
   const hasValidProjectId = isValidFileResourceId(projectDetails?.projectId);
 
   return (
@@ -112,7 +113,7 @@ const ProjectDetailsPanel = ({ projectDetails }: ProjectDetailsPanelProps) => {
                   </div>
 
                   <a
-                    href={isSafeExternalUrl(getLinkUrl()) ? getLinkUrl() : undefined}
+                    href={safeExternalLink}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center gap-1.5 text-sm bg-amber-600 text-white px-3 py-1.5 rounded-lg hover:bg-amber-700 font-medium transition-colors"

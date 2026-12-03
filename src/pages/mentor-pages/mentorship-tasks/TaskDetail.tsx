@@ -14,7 +14,7 @@ import { isValidFileResourceId } from '../../../services/fileApi';
 import GradeModal from './components/GradeModal';
 import EditTaskModal from './components/EditTaskModal';
 import FileViewer from '../../../components/common/FileViewer';
-import { buildFullFileUrl } from '../../../utils/fileUrl';
+import { isSafeExternalUrl } from '../../../utils/safeExternalUrl';
 import GlobalLoadingOverlay from '../../../loadingApp/GlobalLoadingOverlay';
 
 /* ════════════════════════════════════════════════
@@ -99,7 +99,11 @@ const TaskDetail: FC = () => {
         );
     }
 
-    const hasAttachments = Boolean(taskAttachmentUrl || uploadedAttachmentPath);
+    const rawAttachmentLink = taskAttachmentUrl?.trim() ?? '';
+    const safeAttachmentLink = /^https?:\/\//i.test(rawAttachmentLink) && isSafeExternalUrl(rawAttachmentLink)
+        ? rawAttachmentLink
+        : '';
+    const hasAttachments = Boolean(safeAttachmentLink || uploadedAttachmentPath);
 
     return (
         <DashLayout pageTitle="Task Administration">
@@ -190,12 +194,12 @@ const TaskDetail: FC = () => {
                     <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5 space-y-4">
                         <h2 className="text-lg font-bold text-gray-900">Task Attachments</h2>
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                            {taskAttachmentUrl && (
+                            {safeAttachmentLink && (
                                 <div className="space-y-2">
                                     <p className="text-sm font-semibold text-blue-700"> Attachment Link</p>
                                     <div className="h-[320px]">
                                         <FileViewer
-                                            url={buildFullFileUrl(taskAttachmentUrl)}
+                                            url={safeAttachmentLink}
                                             height="h-[250px]"
                                         />
                                     </div>

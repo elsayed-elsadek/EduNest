@@ -72,4 +72,64 @@ describe('ProjectSubmissionStatus', () => {
     expect(screen.queryByTestId('file-viewer')).toBeNull();
     expect(screen.getByText("You haven't submitted this project yet.")).toBeInTheDocument();
   });
+
+  it('renders a safe absolute external fileUrl as a link', () => {
+    const projectDetails = {
+      projectId: 7,
+      submissionId: 99,
+      submissionStatus: 'SUBMITTED',
+      score: null,
+      totalPoints: 10,
+      feedback: null,
+      mentorPhoto: null,
+      mentorName: null,
+      uploadedFilePath: null,
+      fileUrl: 'https://example.com/project-link',
+    } as any;
+
+    render(<ProjectSubmissionStatus projectDetails={projectDetails} />);
+    expect(screen.getByRole('link', { name: /view project link/i })).toHaveAttribute(
+      'href',
+      'https://example.com/project-link',
+    );
+  });
+
+  it('does not render relative or unsafe fileUrl values as links', () => {
+    const { container, rerender } = render(
+      <ProjectSubmissionStatus
+        projectDetails={{
+          projectId: 7,
+          submissionId: 99,
+          submissionStatus: 'SUBMITTED',
+          score: null,
+          totalPoints: 10,
+          feedback: null,
+          mentorPhoto: null,
+          mentorName: null,
+          uploadedFilePath: null,
+          fileUrl: '/uploads/submissions/private.pdf',
+        } as any}
+      />,
+    );
+    expect(screen.queryByRole('link', { name: /view project link/i })).toBeNull();
+    expect(container.querySelector('a[href*="/uploads/"]')).toBeNull();
+
+    rerender(
+      <ProjectSubmissionStatus
+        projectDetails={{
+          projectId: 7,
+          submissionId: 99,
+          submissionStatus: 'SUBMITTED',
+          score: null,
+          totalPoints: 10,
+          feedback: null,
+          mentorPhoto: null,
+          mentorName: null,
+          uploadedFilePath: null,
+          fileUrl: 'javascript:alert(1)',
+        } as any}
+      />,
+    );
+    expect(screen.queryByRole('link', { name: /view project link/i })).toBeNull();
+  });
 });

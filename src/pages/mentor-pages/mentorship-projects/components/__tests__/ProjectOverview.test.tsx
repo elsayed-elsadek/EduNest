@@ -51,4 +51,16 @@ describe('ProjectOverview', () => {
     expect(screen.queryByTestId('file-viewer')).toBeNull();
     expect(screen.getByTestId('external-viewer')).toBeInTheDocument();
   });
+
+  it('does not render relative or unsafe attachmentUrl values as external links', () => {
+    const { rerender } = render(
+      <ProjectOverview stats={{ attachmentUrl: '/uploads/guide.pdf', uploadedAttachmentPath: null } as any} projectId={7} />,
+    );
+    expect(screen.queryByTestId('external-viewer')).toBeNull();
+
+    rerender(
+      <ProjectOverview stats={{ attachmentUrl: 'javascript:alert(1)', uploadedAttachmentPath: null } as any} projectId={7} />,
+    );
+    expect(screen.queryByTestId('external-viewer')).toBeNull();
+  });
 });

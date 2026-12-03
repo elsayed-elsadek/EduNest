@@ -129,6 +129,120 @@ describe('GradeModal', () => {
     expect(screen.queryByTestId('file-viewer')).toBeNull();
   });
 
+  it('renders a safe absolute external fileUrl as an external link', () => {
+    const submission = {
+      submissionId: '11111111-2222-3333-4444-555555555555',
+      taskId: 7,
+      studentId: 1,
+      studentFullName: 'Student',
+      fileUrl: 'https://example.com/submission.pdf',
+      uploadedFilePath: null,
+      status: 'SUBMITTED',
+    } as any;
+
+    render(
+      <GradeModal
+        submission={submission}
+        maxPoints={10}
+        onClose={() => undefined}
+        onGraded={() => undefined}
+      />,
+    );
+
+    const link = screen.getByRole('link', { name: /view submitted link/i });
+    expect(link).toHaveAttribute('href', 'https://example.com/submission.pdf');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(screen.queryByTestId('file-viewer')).toBeNull();
+  });
+
+  it('does not convert relative or private fileUrl values into URLs', () => {
+    const submission = {
+      submissionId: '11111111-2222-3333-4444-555555555555',
+      taskId: 7,
+      studentId: 1,
+      studentFullName: 'Student',
+      fileUrl: '/uploads/submissions/private.pdf',
+      uploadedFilePath: null,
+      status: 'SUBMITTED',
+    } as any;
+
+    const { container } = render(
+      <GradeModal
+        submission={submission}
+        maxPoints={10}
+        onClose={() => undefined}
+        onGraded={() => undefined}
+      />,
+    );
+
+    expect(screen.queryByRole('link', { name: /view submitted link/i })).toBeNull();
+    expect(container.querySelector('a[href*="/uploads/"]')).toBeNull();
+    expect(screen.queryByTestId('file-viewer')).toBeNull();
+  });
+
+  it('hides invalid or unsupported fileUrl schemes', () => {
+    const { rerender } = render(
+      <GradeModal
+        submission={{
+          submissionId: '11111111-2222-3333-4444-555555555555',
+          taskId: 7,
+          studentId: 1,
+          studentFullName: 'Student',
+          fileUrl: 'javascript:alert(1)',
+          uploadedFilePath: null,
+          status: 'SUBMITTED',
+        } as any}
+        maxPoints={10}
+        onClose={() => undefined}
+        onGraded={() => undefined}
+      />,
+    );
+
+    expect(screen.queryByRole('link', { name: /view submitted link/i })).toBeNull();
+
+    rerender(
+      <GradeModal
+        submission={{
+          submissionId: '11111111-2222-3333-4444-555555555555',
+          taskId: 7,
+          studentId: 1,
+          studentFullName: 'Student',
+          fileUrl: 'data:text/html,<script>alert(1)</script>',
+          uploadedFilePath: null,
+          status: 'SUBMITTED',
+        } as any}
+        maxPoints={10}
+        onClose={() => undefined}
+        onGraded={() => undefined}
+      />,
+    );
+    expect(screen.queryByRole('link', { name: /view submitted link/i })).toBeNull();
+  });
+
+  it('prefers authenticated uploadedFilePath over external fileUrl', () => {
+    const submission = {
+      submissionId: '11111111-2222-3333-4444-555555555555',
+      taskId: 7,
+      studentId: 1,
+      studentFullName: 'Student',
+      fileUrl: 'https://example.com/submission.pdf',
+      uploadedFilePath: '/uploads/submissions/private.pdf',
+      status: 'SUBMITTED',
+    } as any;
+
+    render(
+      <GradeModal
+        submission={submission}
+        maxPoints={10}
+        onClose={() => undefined}
+        onGraded={() => undefined}
+      />,
+    );
+
+    expect(screen.getByTestId('file-viewer')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /view submitted link/i })).toBeNull();
+  });
+
   it('keeps grading action using the authoritative submissionId', async () => {
     gradeTaskSubmissionMock.mockResolvedValueOnce({});
     const onGraded = vi.fn();

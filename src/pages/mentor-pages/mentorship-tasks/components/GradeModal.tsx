@@ -1,8 +1,8 @@
 import type { FC } from 'react';
 import { useState } from 'react';
-import { X, Send, Award, AlertCircle, Star } from 'lucide-react';
+import { ExternalLink, X, Send, Award, AlertCircle, Star } from 'lucide-react';
 import FileViewer from '../../../../components/common/FileViewer';
-import { resolveFirstFileUrl } from '../../../../utils/fileUrl';
+import { isSafeExternalUrl } from '../../../../utils/safeExternalUrl';
 import type { GradePayload } from '../../../../services/mentorshipsContent/task';
 import { gradeTaskSubmission } from '../../../../services/mentorshipsContent/task';
 import toast from 'react-hot-toast';
@@ -14,6 +14,14 @@ const GradeModal: FC<GradeModalProps> = ({ submission, maxPoints, onClose, onGra
     );
     const [feedback, setFeedback] = useState<string>(submission.feedback || '');
     const [submitting, setSubmitting] = useState(false);
+
+    const rawExternalFileUrl = submission.fileUrl?.trim() ?? '';
+    const safeExternalFileUrl =
+        !submission.uploadedFilePath &&
+        /^https?:\/\//i.test(rawExternalFileUrl) &&
+        isSafeExternalUrl(rawExternalFileUrl)
+            ? rawExternalFileUrl
+            : '';
 
     const handleSubmit = async () => {
         const parsedScore = Number(score);
@@ -89,9 +97,17 @@ const GradeModal: FC<GradeModalProps> = ({ submission, maxPoints, onClose, onGra
                         />
                     </div>
                 )}
-                {!submission.uploadedFilePath && resolveFirstFileUrl(submission.fileUrl) && (
+                {safeExternalFileUrl && (
                     <div className="px-6 pb-1">
-                        <FileViewer url={resolveFirstFileUrl(submission.fileUrl)} height="h-[150px]" />
+                        <a
+                            href={safeExternalFileUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 text-sm font-medium text-[var(--primary-500)] hover:text-[var(--primary-dark)] underline break-all"
+                        >
+                            <ExternalLink className="w-4 h-4 shrink-0" />
+                            View submitted link
+                        </a>
                     </div>
                 )}
 

@@ -51,4 +51,33 @@ describe('ProjectDetailsPanel', () => {
     expect(screen.queryByTestId('file-viewer')).toBeNull();
     expect(screen.getByText('This file is not available in the viewer yet.')).toBeInTheDocument();
   });
+
+  it('renders descriptionUrl only when it is an absolute safe external http/https URL', () => {
+    const projectDetails = {
+      projectId: 7,
+      attachmentPath: null,
+      descriptionUrl: 'https://example.com/brief.pdf',
+    } as any;
+
+    render(<ProjectDetailsPanel projectDetails={projectDetails} />);
+    const link = screen.getByRole('link', { name: /view link/i });
+    expect(link).toHaveAttribute('href', 'https://example.com/brief.pdf');
+  });
+
+  it('does not convert relative or unsafe descriptionUrl values into links', () => {
+    const { container, rerender } = render(
+      <ProjectDetailsPanel
+        projectDetails={{ projectId: 7, attachmentPath: null, descriptionUrl: '/uploads/project.pdf' } as any}
+      />,
+    );
+    expect(screen.queryByRole('link', { name: /view link/i })).toBeNull();
+    expect(container.querySelector('a[href*="/uploads/"]')).toBeNull();
+
+    rerender(
+      <ProjectDetailsPanel
+        projectDetails={{ projectId: 7, attachmentPath: null, descriptionUrl: 'javascript:alert(1)' } as any}
+      />,
+    );
+    expect(screen.queryByRole('link', { name: /view link/i })).toBeNull();
+  });
 });

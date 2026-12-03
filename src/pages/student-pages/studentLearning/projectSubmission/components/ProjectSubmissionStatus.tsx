@@ -2,7 +2,6 @@
 import { CheckCircle, Award, AlertCircle, Download, MessageSquare, Link as LinkIcon } from 'lucide-react';
 import { getAssetUrl } from '../../../../../config/env';
 import ContentTypeBadge from '../../../../../components/common/ContentTypeBadge';
-import { buildFullFileUrl } from '../../../../../utils/fileUrl';
 import { isSafeExternalUrl } from '../../../../../utils/safeExternalUrl';
 import type { StudentProjectDetails } from '../../../../../services/student-roleService/submitProject';
 import FileViewer from '../../../../../components/common/FileViewer';
@@ -43,7 +42,10 @@ const ProjectSubmissionStatus = ({ projectDetails }: ProjectSubmissionStatusProp
   };
 
   // Get both submission types
-  const submissionUrl = studentSubmission.fileUrl ? buildFullFileUrl(studentSubmission.fileUrl) : '';
+  const rawSubmissionUrl = studentSubmission.fileUrl?.trim() ?? '';
+  const submissionUrl = /^https?:\/\//i.test(rawSubmissionUrl) && isSafeExternalUrl(rawSubmissionUrl)
+    ? rawSubmissionUrl
+    : '';
   const hasUploadedFile = !!studentSubmission.uploadedFilePath;
 
   // Check if both or single submissions exist
@@ -94,7 +96,7 @@ const ProjectSubmissionStatus = ({ projectDetails }: ProjectSubmissionStatusProp
                 <LinkIcon className="w-4 h-4 text-blue-600" />
                 <div className="flex-1">
                   <p className="text-sm text-slate-500">Project Link</p>
-                  <a href={isSafeExternalUrl(submissionUrl) ? submissionUrl : undefined} target="_blank" rel="noopener noreferrer" className="text-[var(--primary-500)] hover:text-[var(--primary-dark)] font-medium underline break-all">
+                  <a href={submissionUrl || undefined} target="_blank" rel="noopener noreferrer" className="text-[var(--primary-500)] hover:text-[var(--primary-dark)] font-medium underline break-all">
                     View Project Link
                   </a>
                 </div>
@@ -132,7 +134,7 @@ const ProjectSubmissionStatus = ({ projectDetails }: ProjectSubmissionStatusProp
                 <LinkIcon className="w-4 h-4 text-blue-600 shrink-0" />
                 <div className="flex-1 min-w-0">
                   <p className="text-xs text-slate-500 font-medium">Project Link</p>
-                  <a href={isSafeExternalUrl(submissionUrl) ? submissionUrl : undefined} target="_blank" rel="noopener noreferrer" className="text-[var(--primary-500)] hover:text-[var(--primary-dark)] font-medium underline break-all text-sm">
+                  <a href={submissionUrl || undefined} target="_blank" rel="noopener noreferrer" className="text-[var(--primary-500)] hover:text-[var(--primary-dark)] font-medium underline break-all text-sm">
                     View Link
                   </a>
                 </div>

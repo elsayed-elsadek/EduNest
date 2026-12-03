@@ -5,7 +5,6 @@ import ContentTypeBadge from '../../../../components/common/ContentTypeBadge';
 import type { StudentTaskDetails } from '../../../../services/student-roleService/submitTask';
 import FileViewer from '../../../../components/common/FileViewer';
 import { isValidFileResourceId } from '../../../../services/fileApi';
-import { buildFullFileUrl } from '../../../../utils/fileUrl';
 import { isSafeExternalUrl } from '../../../../utils/safeExternalUrl';
 
 interface StudentSubmissionStatusProps {
@@ -43,7 +42,10 @@ const StudentSubmissionStatus = ({ taskDetails }: StudentSubmissionStatusProps) 
   };
 
   // Get both submission types
-  const submissionUrl = studentSubmission.submissionUrl ? buildFullFileUrl(studentSubmission.submissionUrl) : '';
+  const rawSubmissionUrl = studentSubmission.submissionUrl?.trim() ?? '';
+  const submissionUrl = /^https?:\/\//i.test(rawSubmissionUrl) && isSafeExternalUrl(rawSubmissionUrl)
+    ? rawSubmissionUrl
+    : '';
   const hasUploadedFile = !!studentSubmission.uploadedSubmissionPath;
 
   // Check if both or single submissions exist
@@ -101,7 +103,7 @@ const StudentSubmissionStatus = ({ taskDetails }: StudentSubmissionStatusProps) 
                 <LinkIcon className="w-4 h-4 text-blue-600" />
                 <div className="flex-1">
                   <p className="text-sm text-slate-500">Submitted Link</p>
-                  <a href={isSafeExternalUrl(submissionUrl) ? submissionUrl : undefined} target="_blank" rel="noopener noreferrer" className="text-[var(--primary-500)] hover:text-[var(--primary-dark)] font-medium underline break-all">
+                  <a href={submissionUrl || undefined} target="_blank" rel="noopener noreferrer" className="text-[var(--primary-500)] hover:text-[var(--primary-dark)] font-medium underline break-all">
                     View Submission
                   </a>
                 </div>
@@ -138,7 +140,7 @@ const StudentSubmissionStatus = ({ taskDetails }: StudentSubmissionStatusProps) 
                 <LinkIcon className="w-4 h-4 text-blue-600 shrink-0" />
                 <div className="flex-1 min-w-0">
                   <p className="text-xs text-slate-500 font-medium">Link</p>
-                  <a href={isSafeExternalUrl(submissionUrl) ? submissionUrl : undefined} target="_blank" rel="noopener noreferrer" className="text-[var(--primary-500)] hover:text-[var(--primary-dark)] font-medium underline break-all text-sm">
+                  <a href={submissionUrl || undefined} target="_blank" rel="noopener noreferrer" className="text-[var(--primary-500)] hover:text-[var(--primary-dark)] font-medium underline break-all text-sm">
                     View Link
                   </a>
                 </div>
