@@ -137,16 +137,16 @@ const MentorshipContent: FC = () => {
     return undefined;
   }, []);
 
-  const buildItemKey = (weekId: number | string | null, type: ContentType, id?: number | string, fallbackIdx?: number): string =>
+  const buildItemKey = (weekId: string | null, type: ContentType, id?: number | string, fallbackIdx?: number): string =>
     `${weekId ?? 'new'}-${type}-${id ?? fallbackIdx ?? 'noid'}`;
 
   const mapWeekContentsToItems = useCallback(
-    (contents: WeekContentItem[], weekId: number | string | null): ContentItem[] =>
+    (contents: WeekContentItem[], weekId: string | null): ContentItem[] =>
       contents.map((c) => {
         const computedType = resolveContentType(c);
 
         return {
-          id: resolveItemId(c, computedType),
+          id: (() => { const v = resolveItemId(c, computedType); return v != null ? String(v) : undefined; })(),
           title: (c.title as string | undefined) ?? 'Untitled',
           type: computedType,
           weekId: weekId ?? undefined,
@@ -250,18 +250,18 @@ const MentorshipContent: FC = () => {
           return;
         }
 
-        const numericId = Number(item.id);
-        if (!Number.isFinite(numericId) || numericId <= 0) {
+        const itemId = String(item.id ?? '');
+        if (!itemId) {
           toast.error('Invalid item ID');
           return;
         }
 
         switch (item.type) {
-          case 'lecture': await deleteLecture(numericId); break;
-          case 'quiz': await deleteQuiz(numericId); break;
-          case 'assignment': await deleteTask(numericId); break;
-          case 'session': await deleteLiveSession(numericId); break;
-          case 'project': await deleteProject(numericId); break;
+          case 'lecture': await deleteLecture(itemId); break;
+          case 'quiz': await deleteQuiz(itemId); break;
+          case 'assignment': await deleteTask(itemId); break;
+          case 'session': await deleteLiveSession(itemId); break;
+          case 'project': await deleteProject(itemId); break;
         }
 
         setModules((prev) => {
@@ -387,7 +387,7 @@ const title = `Week ${modules.length + 1}`;
         // التحقق منعاً للتكرار: لو الأي دي موجود بالفعل متضيفوش تاني
         const isAlreadyAdded = mod.items.some((it) => it.id === id && it.type === type);
         if (!isAlreadyAdded) {
-          mod.items = [...mod.items, { id, type, title, weekId: mod.id ?? undefined, ...(lectureUrl ? { lectureUrl } : {}) }];
+          mod.items = [...mod.items, { id: id != null ? String(id) : undefined, type, title, weekId: mod.id ?? undefined, ...(lectureUrl ? { lectureUrl } : {}) }];
         }
       }
       return next;
@@ -515,7 +515,7 @@ const title = `Week ${modules.length + 1}`;
                         <div className="space-y-2 mb-4">
                           {mod.items.map((item, itemIdx) => (
                             <div
-                              key={buildItemKey(mod.id, item.type, item.id, itemIdx)}
+                              key={buildItemKey(String(mod.id ?? ''), item.type, String(item.id ?? ''), itemIdx)}
                               className="flex items-center gap-3 py-2 pl-6 border-l-2 border-dotted border-gray-200 dark:border-zinc-700"
                             >
                               <ContentIcon type={item.type} />
@@ -592,7 +592,7 @@ const title = `Week ${modules.length + 1}`;
       {/* Modals Mounting */}
       {modal === 'lecture' && (
         <AddLectureModal
-           weekId={typeof modules[moduleIndexForModal]?.id === 'number' ? modules[moduleIndexForModal].id as number : null}
+           weekId={modules[moduleIndexForModal]?.id ? String(modules[moduleIndexForModal].id) : null}
           editingItem={editingItem}
           onClose={closeModal}
           onSuccess={(title, id) => handleModalSuccess(title, id, 'lecture')}
@@ -600,7 +600,7 @@ const title = `Week ${modules.length + 1}`;
       )}
       {modal === 'quiz' && (
         <AddQuizModal
-           weekId={typeof modules[moduleIndexForModal]?.id === 'number' ? modules[moduleIndexForModal].id as number : null}
+           weekId={modules[moduleIndexForModal]?.id ? String(modules[moduleIndexForModal].id) : null}
           editingItem={editingItem}
           onClose={closeModal}
           onSuccess={(title, id) => handleModalSuccess(title, id, 'quiz')}
@@ -608,7 +608,7 @@ const title = `Week ${modules.length + 1}`;
       )}
       {modal === 'project' && (
         <AddProjectModal
-           weekId={typeof modules[moduleIndexForModal]?.id === 'number' ? modules[moduleIndexForModal].id as number : null}
+           weekId={modules[moduleIndexForModal]?.id ? String(modules[moduleIndexForModal].id) : null}
           editingItem={editingItem}
           onClose={closeModal}
           onSuccess={(title, id) => handleModalSuccess(title, id, 'project')}
@@ -624,7 +624,7 @@ const title = `Week ${modules.length + 1}`;
       )}
       {modal === 'assignment' && (
         <AddAssignmentModal
-           weekId={typeof modules[moduleIndexForModal]?.id === 'number' ? modules[moduleIndexForModal].id as number : null}
+           weekId={modules[moduleIndexForModal]?.id ? String(modules[moduleIndexForModal].id) : null}
           editingItem={editingItem}
           onClose={closeModal}
           onSuccess={(item) => handleModalSuccess(item.title, item.id, 'assignment')}

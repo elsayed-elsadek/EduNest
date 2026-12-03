@@ -12,7 +12,7 @@ export const WriteReviewModal = ({
   mentorshipId,
   onClose,
 }: {
-  mentorshipId: string | number;
+  mentorshipId: string;
   onClose: () => void;
 }) => {
   const [rating, setRating] = useState(0);

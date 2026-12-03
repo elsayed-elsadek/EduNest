@@ -7,7 +7,7 @@ import {
 } from '../services/Badgesservice';
 
 export interface BadgeToast {
-  id:      number;
+  id:      string;
   message: string;
   type:    'success' | 'error';
 }
@@ -23,7 +23,7 @@ export const useBadges = (mentorshipId: string) => {
 
   // ── handleRequest now throws a string or ApiValidationError — catch and display it ─────
   const addToast = useCallback((message: string, type: 'success' | 'error') => {
-    const id = Date.now();
+    const id = String(Date.now());
     setToasts(prev => [...prev, { id, message, type }]);
     setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 4000);
   }, []);
@@ -62,7 +62,7 @@ export const useBadges = (mentorshipId: string) => {
     } finally { setSaving(false); }
   }, [mentorshipId, addToast, clearFieldErrors]);
 
-  const update = useCallback(async (badgeId: number, data: Partial<CreateBadgeInput>): Promise<boolean> => {
+  const update = useCallback(async (badgeId: string, data: Partial<CreateBadgeInput>): Promise<boolean> => {
     clearFieldErrors();
     setSaving(true);
     try {
@@ -83,7 +83,7 @@ export const useBadges = (mentorshipId: string) => {
     } finally { setSaving(false); }
   }, [addToast, clearFieldErrors]);
 
-  const remove = useCallback(async (badgeId: number): Promise<boolean> => {
+  const remove = useCallback(async (badgeId: string): Promise<boolean> => {
     clearFieldErrors();
     setSaving(true);
     try {
@@ -103,7 +103,7 @@ export const useBadges = (mentorshipId: string) => {
     } finally { setSaving(false); }
   }, [addToast, clearFieldErrors]);
 
-  const award = useCallback(async (badgeId: number, input: AwardInput): Promise<boolean> => {
+  const award = useCallback(async (badgeId: string, input: AwardInput): Promise<boolean> => {
     clearFieldErrors();
     setSaving(true);
     try {

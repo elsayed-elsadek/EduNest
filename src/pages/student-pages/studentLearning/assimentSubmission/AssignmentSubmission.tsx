@@ -10,7 +10,7 @@ import logger from '../../../../utils/logger';
 import { validateUpload } from '../../../../utils/uploadValidation';
 
 interface AssignmentSubmissionProps {
-  taskId: number;
+  taskId: string;
 }
 
 const AssignmentSubmission = ({ taskId }: AssignmentSubmissionProps) => {

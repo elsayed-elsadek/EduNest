@@ -11,10 +11,10 @@ const handleRequest = async <T>(req: Promise<{ data: T }>): Promise<T> => {
 };
 
 export interface RoomApiDto {
-  roomId:                 number;
+  roomId:                 string;
   roomName:               string;
   roomImageUrl:           string | null;
-  mentorshipId:           number;
+  mentorshipId:           string;
   mentorshipName:         string;
   creatorEmail:           string;
   creatorName:            string;
@@ -25,7 +25,7 @@ export interface RoomApiDto {
 }
 
 export interface RoomMemberDto {
-  userId:       number;
+  userId:       string;
   email:        string;
   firstName:    string;
   lastName:     string;
@@ -39,47 +39,47 @@ export const getMyRooms = ():
   handleRequest(api.get('api/v1/chat-room/my-rooms'));
 
 // GET /api/v1/chat-room/{mid}
-export const getRoomsByMentorship = (mentorshipId: number):
+export const getRoomsByMentorship = (mentorshipId: string):
   Promise<{ apiResponse: { Rooms: RoomApiDto[] } }> =>
   handleRequest(api.get(`api/v1/chat-room/${mentorshipId}`));
 
 // GET /api/v1/chat-room/{roomId}/messages
-export const getRoomMessages = (roomId: number, size = 20, beforeId?: number):
+export const getRoomMessages = (roomId: string, size = 20, beforeId?: string):
   Promise<{ apiResponse: { Messages: RoomMessageDto[] } }> =>
   handleRequest(api.get(`api/v1/chat-room/${roomId}/messages`, {
     params: { size, ...(beforeId ? { beforeId } : {}) },
   }));
 
 // GET /api/v1/chat-room/{roomId}/members
-export const getRoomMembers = (roomId: number):
+export const getRoomMembers = (roomId: string):
   Promise<{ apiResponse: { members: RoomMemberDto[] } }> =>
   handleRequest(api.get(`api/v1/chat-room/${roomId}/members`));
 
 // POST /api/v1/chat-room/create/{mentorshipId}
-export const createRoom = (mentorshipId: number, name: string) =>
+export const createRoom = (mentorshipId: string, name: string) =>
   handleRequest(api.post(`api/v1/chat-room/create/${mentorshipId}`, { name }));
 
 // POST /api/v1/chat-room/{roomId}/join
-export const joinRoom = (roomId: number) =>
+export const joinRoom = (roomId: string) =>
   handleRequest(api.post(`api/v1/chat-room/${roomId}/join`));
 
 // PUT /api/v1/chat-room/{roomId}/image
-export const updateRoomImage = (roomId: number, image: File) => {
+export const updateRoomImage = (roomId: string, image: File) => {
   const form = new FormData();
   form.append('image', image);
   return handleRequest(api.put(`api/v1/chat-room/${roomId}/image`, form));
 };
 
 // PATCH /api/v1/chat-room/{roomId}/messages/{messageId}?content=xxx
-export const editRoomMessage = (roomId: number, messageId: number, content: string) =>
+export const editRoomMessage = (roomId: string, messageId: string, content: string) =>
   handleRequest(api.patch(`api/v1/chat-room/${roomId}/messages/${messageId}`, null, {
     params: { content },
   }));
 
 // DELETE /api/v1/chat-room/{roomId}/messages/{messageId}
-export const deleteRoomMessage = (roomId: number, messageId: number) =>
+export const deleteRoomMessage = (roomId: string, messageId: string) =>
   handleRequest(api.delete(`api/v1/chat-room/${roomId}/messages/${messageId}`));
 
 // DELETE /api/v1/chat-room/{roomId}   (creator only)
-export const deleteRoom = (roomId: number) =>
+export const deleteRoom = (roomId: string) =>
   handleRequest(api.delete(`api/v1/chat-room/${roomId}`));

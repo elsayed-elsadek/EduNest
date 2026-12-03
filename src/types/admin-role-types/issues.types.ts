@@ -1,6 +1,6 @@
 export type ApiMessageStatus = 'PENDING' | 'UNDER_REVIEW' | 'COMPLETED';
 export interface ContactMessageApi {
-  id:      number;
+  id:      string;
   name:    string;
   email:   string;
   phone:   string;
@@ -13,7 +13,7 @@ export type FilterTab     = 'all' | MessageStatus;
 export type NotifType     = 'Info' | 'Warning' | 'Success' | 'Error';
 
 export interface AdminMessage {
-  id:       number;
+  id:       string;
   name:     string;
   initials: string;
   preview:  string;

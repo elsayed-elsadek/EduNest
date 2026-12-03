@@ -6,7 +6,7 @@ import { isSafeExternalUrl, openExternalUrl } from '../../../../utils/safeExtern
 
 interface ContentHeroProps {
   item: ContentItem;
-  onJoinSession: (sessionId: number) => void;
+  onJoinSession: (sessionId: string) => void;
   onCloseSession: () => void;
   showIframe: boolean;
   meetingUrl: string;

@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../api';
 
 export interface MentorshipReview {
-  reviewId: number;
+  reviewId: string;
   rating: number;
   feedback: string;
   studentFullName: string;
@@ -37,14 +37,14 @@ export interface RateMentorshipApiResponse {
 }
 
 const mapReview = (item: Record<string, unknown>): MentorshipReview => ({
-  reviewId: Number(item.reviewId ?? item.id ?? 0),
+  reviewId: String(item.reviewId ?? item.id ?? ''),
   rating: Number(item.rating ?? 0),
   feedback: String(item.feedback ?? item.review ?? ''),
   studentFullName: String(item.studentFullName ?? item.studentName ?? 'Student'),
 });
 
 export const fetchMentorshipReviews = async (
-  mentorshipId: string | number,
+  mentorshipId: string,
   page = 0,
   size = 10,
   signal?: AbortSignal
@@ -77,7 +77,7 @@ export const fetchMentorshipReviews = async (
 };
 
 const rateMentorship = async (
-  mentorshipId: string | number,
+  mentorshipId: string,
   payload: RateMentorshipPayload
 ): Promise<RateMentorshipApiResponse> => {
   const { data } = await api.post<RateMentorshipApiResponse>(
@@ -90,17 +90,17 @@ const rateMentorship = async (
 // Query Keys
 
 export const mentorshipReviewsKeys = {
-  all: (mentorshipId: string | number) =>
+  all: (mentorshipId: string) =>
     ['mentorshipReviews', mentorshipId] as const,
   // Specific key — used by useQuery per page
-  list: (mentorshipId: string | number, page: number, size: number) =>
+  list: (mentorshipId: string, page: number, size: number) =>
     ['mentorshipReviews', mentorshipId, page, size] as const,
 };
 
 //  Hooks
 
 export const useMentorshipReviews = (
-  mentorshipId: number | string,
+  mentorshipId: string | string,
   page = 0,
   size = 10,
   enabled = true
@@ -123,7 +123,7 @@ export const useRateMentorship = () => {
       mentorshipId,
       payload,
     }: {
-      mentorshipId: string | number;
+      mentorshipId: string;
       payload: RateMentorshipPayload;
     }) => rateMentorship(mentorshipId, payload),
 

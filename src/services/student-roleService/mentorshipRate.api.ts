@@ -18,7 +18,7 @@ export const rateMentorship = async ({
   mentorshipId,
   payload,
 }: {
-  mentorshipId: number | string;
+  mentorshipId: string | string;
   payload: RateMentorshipPayload;
 }): Promise<RateMentorshipResponse> => {
   const { data } = await api.post<RateMentorshipResponse>(
@@ -33,7 +33,7 @@ export const useRateMentorship = ({
   mentorshipId,
   onSuccess,
 }: {
-  mentorshipId: number | string | undefined;
+  mentorshipId: string | string | undefined;
   onSuccess?: (message: string) => void;
 }) => {
   const queryClient = useQueryClient();

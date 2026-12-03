@@ -6,7 +6,7 @@ import { useAdminAssignBadge, useAdminAllBadges } from '../../../../services/adm
 interface AssignBadgeModalProps {
   isOpen: boolean;
   onClose: () => void;
-  userId: number;
+  userId: string;
   userName: string;
   onSuccess?: () => void;
 }
@@ -27,7 +27,7 @@ const AssignBadgeModal: React.FC<AssignBadgeModalProps> = ({
   userName,
   onSuccess,
 }) => {
-  const [badgeId, setBadgeId] = useState<number | null>(null);
+  const [badgeId, setBadgeId] = useState<string | null>(null);
   const [recognitionNote, setRecognitionNote] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -133,7 +133,7 @@ const AssignBadgeModal: React.FC<AssignBadgeModalProps> = ({
             <div className="relative">
               <select
                 value={badgeId || ''}
-                onChange={(e) => setBadgeId(Number(e.target.value))}
+                onChange={(e) => setBadgeId(e.target.value)}
                 className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:border-[var(--primary-500)] focus:ring-2 focus:ring-[var(--primary-500)]/10 transition-all appearance-none cursor-pointer"
                 disabled={isBadgesLoading}
               >

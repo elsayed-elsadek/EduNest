@@ -4,7 +4,7 @@ import { getRoomMembers, type RoomMemberDto } from '../../../services/Roomchatse
 import { getAssetUrl } from '../../../config/env';
 
 interface Props {
-  roomId: number;
+  roomId: string;
   roomName: string;
   creatorEmail?: string;
   myEmail: string;

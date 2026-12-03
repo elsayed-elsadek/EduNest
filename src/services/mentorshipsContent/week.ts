@@ -78,7 +78,7 @@ export const getWeeksByMentorship = async (mentorshipId: string): Promise<WeekRe
 
 // --- Week contents ---
 export interface WeekContentItem {
-    id?: number;
+    id?: string;
     title?: string;
     type?: string;
     createdAt?: string;

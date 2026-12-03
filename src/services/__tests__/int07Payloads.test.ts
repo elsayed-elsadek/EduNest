@@ -80,7 +80,7 @@ describe('INT-07 request payload contracts', () => {
   it('keeps project multipart names req and optional file in create/update builders', async () => {
     const file = new File(['brief'], 'brief.pdf', { type: 'application/pdf' });
     const createData = {
-      weekId: 12,
+      weekId: '12',
       title: 'Project',
       goal: 'Build a useful feature',
       brief: 'A sufficiently detailed project brief.',
@@ -96,7 +96,7 @@ describe('INT-07 request payload contracts', () => {
     expect(createForm.get('file')).toBe(file);
     expect(apiMock.post.mock.calls[0]).toHaveLength(2);
 
-    await updateMentorshipProject(12, { title: 'Updated project' });
+    await updateMentorshipProject('12', { title: 'Updated project' });
     const [updateUrl, updateForm] = apiMock.patch.mock.calls[0] as [string, FormData];
     expect(updateUrl).toBe('api/v1/project/12');
     expect(Array.from(updateForm.keys())).toEqual(['req']);

@@ -10,7 +10,7 @@ import logger from '../../../../utils/logger';
 import { validateUpload } from '../../../../utils/uploadValidation';
 
 interface ProjectSubmissionProps {
-  projectId: number;
+  projectId: string;
 }
 
 const ProjectSubmission = ({ projectId }: ProjectSubmissionProps) => {

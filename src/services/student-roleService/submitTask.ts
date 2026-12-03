@@ -14,7 +14,7 @@ export interface SubmitTaskResult {
 }
 
 export const submitTask = async (
-  taskId: number,
+  taskId: string,
   payload: SubmitTaskPayload
 ): Promise<SubmitTaskResult> => {
   try {
@@ -55,7 +55,7 @@ export const submitTask = async (
 };
 
 export interface StudentTaskDetails {
-  taskId: number;
+  taskId: string;
   submissionId: string | null;
   taskTitle: string;
   points: number;
@@ -80,7 +80,7 @@ export interface StudentTaskDetails {
   };
 }
 
-export const getStudentTaskDetails = async (taskId: number): Promise<StudentTaskDetails> => {
+export const getStudentTaskDetails = async (taskId: string): Promise<StudentTaskDetails> => {
   try {
     const raw = await handleRequest(api.get(`api/v1/task/${taskId}/student`));
     const data = raw as Record<string, any>;

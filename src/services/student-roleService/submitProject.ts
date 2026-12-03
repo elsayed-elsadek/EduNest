@@ -20,7 +20,7 @@ export interface ProjectSubmissionResponse {
 }
 
 export const submitProject = async (
-  projectId: number,
+  projectId: string,
   payload: SubmitProjectPayload
 ): Promise<SubmitProjectResult> => {
   try {
@@ -57,7 +57,7 @@ export const submitProject = async (
 };
 
 export interface StudentProjectDetails {
-  projectId: number;
+  projectId: string;
   title: string;
   brief: string;
   descriptionUrl: string | null;
@@ -66,14 +66,14 @@ export interface StudentProjectDetails {
   startAt: string | null;
   endAt: string | null;
   goal: string | null;
-  submissionId: number | null;
+  submissionId: string | null;
   submissionStatus: 'GRADED' | 'SUBMITTED' | 'NOT_SUBMITTED' | string | null;
   score: number | null;
   totalPoints: number;
   fileUrl: string | null;
   uploadedFilePath: string | null;
   feedback: string | null;
-  mentorId: number | null;
+  mentorId: string | null;
   mentorName: string | null;
   mentorPhoto: string | null;
   // Extended fields to support multiple submissions
@@ -83,7 +83,7 @@ export interface StudentProjectDetails {
   };
 }
 
-export const getStudentProjectDetails = async (projectId: number): Promise<StudentProjectDetails> => {
+export const getStudentProjectDetails = async (projectId: string): Promise<StudentProjectDetails> => {
   try {
     const raw = await handleRequest(api.get(`api/v1/project/${projectId}/student`));
     const data = raw as Record<string, unknown>;

@@ -10,6 +10,11 @@ export interface ConversationDto {
 }
 
 export interface ConversationMessageDto {
+  /**
+   * Backend contract note (BC-07 audit): task description stated this should remain Long/number,
+   * but backend DTO at MooRaa86/EduNest@f1dfd58 (dto/chat/ConversationMessageResponse.java)
+   * declares UUID id. Frontend keeps string to preserve backend-confirmed UUID contract.
+   */
   id:                    string;
   conversationId:        string;
   senderEmail:           string;
@@ -33,12 +38,12 @@ export interface ConversationRealtimeEvent {
 }
 
 export interface RoomMessageDto {
-  id:                    number;
+  id:                    string;
   message:               string;
   senderName:            string;
   senderEmail:           string;
   senderProfileImageUrl: string | null;
-  roomId:                number;
+  roomId:                string;
   time:                  string;
 }
 
@@ -56,8 +61,8 @@ export interface Chat {
   unreadCount:     number;
   isOnline?:       boolean;
   conversationId?: string;
-  roomId?:         number;
-  mentorshipId?:   number;
+  roomId?:         string;
+  mentorshipId?:   string;
   mentorshipName?: string;
   creatorEmail?:   string;
 }

@@ -169,7 +169,7 @@ describe('wsService — STOMP over native WebSocket', () => {
 
     wsService.subscribeToNotifications(() => {});
     wsService.subscribeToPrivateMessages(() => {});
-    wsService.subscribeToRoom(42, () => {});
+    wsService.subscribeToRoom('42', () => {});
 
     expect(client.destinations).toEqual([
       '/user/queue/errors',

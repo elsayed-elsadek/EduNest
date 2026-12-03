@@ -9,7 +9,7 @@ import logger from '../../../../utils/logger';
 import { validateUpload, getAcceptAttribute } from '../../../../utils/uploadValidation';
 
 interface AddAssignmentModalProps {
-  weekId: number | null;
+  weekId: string | null;
   editingItem?: ContentItem | null;
   onClose: () => void;
   onSuccess: (item: { type: ContentType; title: string; isDraft?: boolean; id?: number | string }, id?: number | string) => void;
@@ -38,7 +38,7 @@ const AddAssignmentModal: FC<AddAssignmentModalProps> = ({ weekId, editingItem, 
       toast.error('Enter assignment name');
       return;
     }
-    if (!weekId || weekId <= 0) {
+    if (!weekId) {
       toast.error('Invalid module');
       return;
     }
@@ -55,7 +55,7 @@ const AddAssignmentModal: FC<AddAssignmentModalProps> = ({ weekId, editingItem, 
           dueAt: deadline ? formatDateTimeLocal(deadline) : undefined,
           attachmentUrl: attachmentUrl.trim() || undefined,
         };
-        await updateTask(Number(editingItem.id), payload);
+        await updateTask(String(editingItem.id), payload);
         toast.success('Assignment updated successfully');
         onSuccess({ type: 'assignment', title: title.trim(), isDraft: true, id: editingItem.id });
       } else {

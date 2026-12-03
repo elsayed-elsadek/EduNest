@@ -5,7 +5,7 @@ import ModalOverlay from './ModalOverlay';
 import type { ContentItem } from '../types';
 
 interface AddQuizModalProps {
-  weekId: number | null;
+  weekId: string | null;
   editingItem?: ContentItem | null;
   onClose: () => void;
   onSuccess: (title: string, id?: number | string) => void;
@@ -38,13 +38,13 @@ const AddQuizModal: FC<AddQuizModalProps> = ({ weekId, editingItem, onClose, onS
           description: description.trim() || undefined,
           durationMinutes: durationMinutes || 1,
         };
-        await updateQuiz(Number(editingItem.id), payload);
+        await updateQuiz(String(editingItem.id), payload);
         toast.success('Quiz updated successfully');
         onSuccess(title.trim(), editingItem.id);
       } else {
         // Create mode
         await createQuiz({
-          weekId,
+          weekId: String(weekId),
           title: title.trim(),
           description: description.trim() || undefined,
           durationMinutes: durationMinutes || 1,

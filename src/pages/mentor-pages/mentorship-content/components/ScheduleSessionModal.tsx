@@ -47,7 +47,7 @@ const ScheduleSessionModal: FC<ScheduleSessionModalProps> = ({ weekId, editingIt
             second: 0,
           },
         };
-        await updateLiveSession(Number(editingItem.id), payload);
+        await updateLiveSession(String(editingItem.id), payload);
         toast.success('Session updated successfully');
         onSuccess(title.trim(), editingItem.id);
       } else {
@@ -55,7 +55,7 @@ const ScheduleSessionModal: FC<ScheduleSessionModalProps> = ({ weekId, editingIt
         await createLiveSession({
           title: title.trim(),
           date: date.toString(),
-           weekId,
+           weekId: String(weekId),
           time: {
             hour: Number(hour),
             minute: Number(minute),

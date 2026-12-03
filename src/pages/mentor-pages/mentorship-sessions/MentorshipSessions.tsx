@@ -67,7 +67,7 @@ const MentorshipSessions: FC = () => {
         setPage(newPage);
     };
 
-    const handleStartSession = async (sessionId: number) => {
+    const handleStartSession = async (sessionId: string) => {
         try {
             setActionLoading(true);
             const info = await startLiveSession(sessionId);

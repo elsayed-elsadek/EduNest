@@ -6,7 +6,7 @@ import { fetchLecture } from '../../../../services/student-roleService/lecture.a
 import type { ContentItem } from '../types';
 
 interface AddLectureModalProps {
-  weekId: number | null;
+  weekId: string | null;
   editingItem?: ContentItem | null;
   onClose: () => void;
   onSuccess: (title: string, id?: number | string, lectureUrl?: string) => void;
@@ -29,7 +29,7 @@ const AddLectureModal: FC<AddLectureModalProps> = ({ weekId, editingItem, onClos
         // fetch lecture details from API if available
         void (async () => {
           try {
-            const data = await fetchLecture(Number(editingItem.id));
+            const data = await fetchLecture(String(editingItem.id));
             const url = data?.apiResponse?.lecture?.lectureUrl;
             if (url) setLectureUrl(url);
           } catch (error) {
@@ -57,12 +57,12 @@ const AddLectureModal: FC<AddLectureModalProps> = ({ weekId, editingItem, onClos
           title: title.trim(),
           lectureUrl: lectureUrl.trim(),
         };
-        await updateLecture(Number(editingItem.id), payload);
+        await updateLecture(String(editingItem.id), payload);
         toast.success('Lecture updated successfully');
         onSuccess(title.trim(), editingItem.id, lectureUrl.trim());
       } else {
         // Create mode
-        await createLecture({ weekId, title: title.trim(), lectureUrl: lectureUrl.trim() });
+        await createLecture({ weekId: String(weekId), title: title.trim(), lectureUrl: lectureUrl.trim() });
         toast.success('Lecture added successfully');
         onSuccess(title.trim(), undefined, lectureUrl.trim());
       }

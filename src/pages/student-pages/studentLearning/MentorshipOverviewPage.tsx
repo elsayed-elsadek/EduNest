@@ -10,8 +10,8 @@ const MentorshipOverviewPage = () => {
   const { mentorshipId } = useParams();
   const navigate = useNavigate();
 
-  const normalizedId = Number(mentorshipId ?? '');
-  const hasValidId = Number.isFinite(normalizedId) && normalizedId > 0;
+  const normalizedId = mentorshipId ?? '';
+  const hasValidId = !!normalizedId;
 
   const { data, isLoading, isError, error } = useMentorshipOverview(normalizedId, hasValidId);
 

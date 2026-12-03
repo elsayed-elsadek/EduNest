@@ -1,6 +1,6 @@
 
 export interface ContinueLearningDto {
-  mentorshipId:       number;
+  mentorshipId:       string;
   title:              string;
   coverImageUrl:      string | null;
   mentorName:         string;
@@ -10,7 +10,7 @@ export interface ContinueLearningDto {
 }
 
 export interface RecommendedMentorshipDto {
-  id:                 number;
+  id:                 string;
   title:              string;
   duration:           number;
   description:        string;
@@ -24,7 +24,7 @@ export interface RecommendedMentorshipDto {
 }
 
 export interface UpcomingItemDto {
-  id:              number | string;
+  id:              string;
   type:            'SESSION' | 'TASK' | 'PROJECT' | 'QUIZ' | 'MENTORSHIP' | 'ASSIGNMENT';
   title:           string;
   description?:    string;
@@ -32,9 +32,9 @@ export interface UpcomingItemDto {
   startTime?:      string;       // ISO
   status:          'UPCOMING' | 'IN_PROGRESS' | 'COMPLETED';
   // extra fields from API
-  mentorshipId?:   number;
+  mentorshipId?:   string;
   mentorshipTitle?: string;
-  weekId?:         number;
+  weekId?:         string;
   weekTitle?:      string;
   points?:         number | null;
 }

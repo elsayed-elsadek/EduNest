@@ -31,7 +31,7 @@ const ChatList: FC<ChatListProps> = ({
 }) => {
   const [searchQuery,      setSearchQuery     ] = useState('');
   const [mentorships,      setMentorships     ] = useState<MentorshipFilter[]>([]);
-  const [activeMentorship, setActiveMentorship] = useState<number | null>(null);
+  const [activeMentorship, setActiveMentorship] = useState<string | null>(null);
   const [showFilters,      setShowFilters     ] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -141,15 +141,15 @@ const ChatList: FC<ChatListProps> = ({
             {mentorships.map(m => (
               <button
                 key={m.id}
-                onClick={() => { setActiveMentorship(prev => prev === m.id ? null : m.id); setShowFilters(false); }}
+                onClick={() => { const mid = String(m.id); setActiveMentorship(prev => prev === mid ? null : mid); setShowFilters(false); }}
                 className={`w-full flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors text-left ${
-                  activeMentorship === m.id
+                  activeMentorship === String(m.id)
                     ? 'bg-[#2D9CDB] text-white'
                     : 'text-gray-600 hover:bg-gray-100'
                 }`}
               >
                 <span className={`w-2 h-2 rounded-full flex-shrink-0 ${
-                  activeMentorship === m.id ? 'bg-white' : 'bg-gray-300'
+                  activeMentorship === String(m.id) ? 'bg-white' : 'bg-gray-300'
                 }`} />
                 <span className="truncate">{m.name}</span>
               </button>

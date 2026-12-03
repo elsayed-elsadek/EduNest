@@ -3,7 +3,7 @@ import LoadingSpinner from '../../../../components/common/LoadingSpinner';
 import { isSafeExternalUrl } from '../../../../utils/safeExternalUrl';
 
 interface LectureSectionProps {
-  lectureId: number;
+  lectureId: string;
   fallbackTitle: string;
 }
 

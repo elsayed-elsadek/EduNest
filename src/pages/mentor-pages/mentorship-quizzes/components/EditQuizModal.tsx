@@ -7,7 +7,7 @@ import toast from 'react-hot-toast';
 interface EditQuizModalProps {
     isOpen: boolean;
     onClose: () => void;
-    quizId: number | null;
+    quizId: string | null;
     onSuccess: () => void;
 }
 

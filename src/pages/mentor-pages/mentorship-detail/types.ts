@@ -2,7 +2,7 @@ import type { WeekResponse, WeekContentItem } from '../../../services/mentorship
 
 
 export interface Learner {
-    studentId?: number;
+    studentId?: string;
     firstName?: string;
     lastName?: string;
     totalPoints?: number | string;
@@ -22,7 +22,7 @@ export interface Review {
 }
 
 export interface Student {
-    studentId?: number;
+    studentId?: string;
     studentName?: string;
     studentEmail?: string;
     totalPoints?: number | string;

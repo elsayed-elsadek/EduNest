@@ -18,7 +18,7 @@ export interface UserDetailsResponse {
   apiResponse: {
     message: string;
     mentorDetails?: {
-      id: number;
+      id: string;
       firstName: string;
       lastName: string;
       email: string;
@@ -36,7 +36,7 @@ export interface UserDetailsResponse {
       adminBadges: unknown[];
     };
     studentDetails?: {
-      id: number;
+      id: string;
       firstName: string;
       lastName: string;
       email: string;
@@ -186,12 +186,12 @@ export const useAdminUsersDashboard = (months = 6, page = 0, size = 10) => {
 // ── User Details ──────────────────────────────────────────────────────────────
 export const ADMIN_USER_DETAILS_KEY = ['admin', 'users', 'details'] as const;
 
-const fetchAdminUserDetails = async (id: number): Promise<UserDetailsResponse> => {
+const fetchAdminUserDetails = async (id: string): Promise<UserDetailsResponse> => {
   const { data } = await api.get<UserDetailsResponse>(`api/v1/admin/users/${id}`);
   return data;
 };
 
-export const useAdminUserDetails = (id: number | null) => {
+export const useAdminUserDetails = (id: string | null) => {
   return useQuery({
     queryKey: [...ADMIN_USER_DETAILS_KEY, id],
     queryFn:  () => fetchAdminUserDetails(id!),
@@ -202,7 +202,7 @@ export const useAdminUserDetails = (id: number | null) => {
 
 // ── Send Notification ─────────────────────────────────────────────────────────
 export interface SendNotificationPayload {
-  userId: number;
+  userId: string;
   title: string;
   content: string;
 }
@@ -218,7 +218,7 @@ export const useAdminSendNotification = () => {
 
 // ── Send Email ────────────────────────────────────────────────────────────────
 export interface SendEmailPayload {
-  userId: number;
+  userId: string;
   subject: string;
   message: string;
 }
@@ -234,8 +234,8 @@ export const useAdminSendEmail = () => {
 
 // ── Assign Badge ──────────────────────────────────────────────────────────────
 export interface AssignBadgePayload {
-  userId: number;
-  badgeId: number;
+  userId: string;
+  badgeId: string;
   recognitionNote: string;
 }
 
@@ -249,7 +249,7 @@ export const useAdminAssignBadge = () => {
 };
 
 // ── Remove Badge ──────────────────────────────────────────────────────────────
-const removeAdminBadge = async (userBadgeId: number) => {
+const removeAdminBadge = async (userBadgeId: string) => {
   const { data } = await api.delete(`api/admin/badges/${userBadgeId}`);
   return data;
 };
@@ -260,10 +260,10 @@ export const useAdminRemoveBadge = () => {
 
 // ── User Badges ───────────────────────────────────────────────────────────────
 export interface AdminUserBadge {
-  id: number;
-  userId: number;
+  id: string;
+  userId: string;
   userFullName: string;
-  badgeId: number;
+  badgeId: string;
   badgeName: string;
   badgeDescription: string;
   badgeType: string;
@@ -278,12 +278,12 @@ export interface UserBadgesResponse {
   };
 }
 
-const fetchUserBadges = async (userId: number): Promise<UserBadgesResponse> => {
+const fetchUserBadges = async (userId: string): Promise<UserBadgesResponse> => {
   const { data } = await api.get<UserBadgesResponse>(`api/users/${userId}/badges`);
   return data;
 };
 
-export const useAdminUserBadges = (userId: number | null) => {
+export const useAdminUserBadges = (userId: string | null) => {
   return useQuery({
     queryKey: ['admin', 'users', 'badges', userId],
     queryFn:  () => fetchUserBadges(userId!),
@@ -301,7 +301,7 @@ export interface CreateBadgePayload {
 export interface CreateBadgeResponse {
   apiResponse: {
     badge: {
-      id: number;
+      id: string;
       name: string;
       description: string;
       type: string;
@@ -322,7 +322,7 @@ export const useAdminCreateBadge = () => {
 };
 
 export interface AdminBadge {
-  id: number;
+  id: string;
   name: string;
   description: string;
   type: string;
@@ -348,7 +348,7 @@ export const useAdminAllBadges = () => {
   });
 };
 
-const deleteAdminBadge = async (badgeId: number): Promise<void> => {
+const deleteAdminBadge = async (badgeId: string): Promise<void> => {
   await api.delete(`api/admin/badges/delete/${badgeId}`);
 };
 
@@ -360,7 +360,7 @@ export const useAdminDeleteBadge = () => {
 
 // ── 🆕 Delete Single Notification ────────────────────────────────────────────
 // DELETE /api/v1/admin/notifications/{id}
-const deleteAdminNotification = async (id: number) => {
+const deleteAdminNotification = async (id: string) => {
   const { data } = await api.delete(`api/v1/admin/notifications/${id}`);
   return data;
 };

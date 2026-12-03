@@ -21,7 +21,7 @@ export interface AdminDashboardApiResponse {
       }[];
       notifications: {
         content: {
-          id: number;
+          id: string;
           title: string;
           content: string;
           type: string;
@@ -50,7 +50,7 @@ export interface AdminDashboardApiResponse {
 }
 
 export interface UserSummaryData {
-  id: number;
+  id: string;
   enabled: boolean;
   roleName: string;
   email: string;
@@ -111,7 +111,7 @@ export interface TopMentor {
 export type ActivityType = NotificationType | 'verified' | 'alert' | 'payment' | 'other';
 
 export interface ActivityEvent {
-  id: number;
+  id: string;
   type: ActivityType;
   title: string;
   description: string;

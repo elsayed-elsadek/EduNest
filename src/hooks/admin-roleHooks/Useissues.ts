@@ -45,7 +45,7 @@ export const useIssues = () => {
 
   // Delete one 
   const deleteMutation = useMutation({
-    mutationFn: (id: number) => deleteMessage(id),
+    mutationFn: (id: string) => deleteMessage(id),
     onMutate: async (id) => {
       await qc.cancelQueries({ queryKey: ISSUES_KEY });
       const snapshot = qc.getQueryData<AllResponse>(ISSUES_KEY);
@@ -88,7 +88,7 @@ export const useIssues = () => {
 
   //  Update status 
   const statusMutation = useMutation({
-    mutationFn: ({ id, status }: { id: number; status: MessageStatus }) =>
+    mutationFn: ({ id, status }: { id: string; status: MessageStatus }) =>
       updateMessageStatus(id, UI_TO_API[status]),
     onMutate: async ({ id, status }) => {
       await qc.cancelQueries({ queryKey: ISSUES_KEY });
@@ -114,7 +114,7 @@ export const useIssues = () => {
 
   //  Send notification 
   const notifMutation = useMutation({
-    mutationFn: ({ id, title, content }: { id: number; title: string; content: string }) =>
+    mutationFn: ({ id, title, content }: { id: string; title: string; content: string }) =>
       sendNotification(id, title, content),
     onSuccess: (data) => {
       const message = data?.apiResponse?.Status ?? 'Notification sent successfully';
@@ -128,7 +128,7 @@ export const useIssues = () => {
 
   //  Send reply 
   const replyMutation = useMutation({
-    mutationFn: ({ id, text }: { id: number; text: string }) => sendReply(id, text),
+    mutationFn: ({ id, text }: { id: string; text: string }) => sendReply(id, text),
     onSuccess: (data) => {
       const message = data?.apiResponse?.Status ?? 'Reply sent successfully';
       toast.success(message);
@@ -146,18 +146,18 @@ export const useIssues = () => {
     isError,
 
     // Guard: skip if status already matches (uses mapped `messages`)
-    setStatus: (id: number, newStatus: MessageStatus) => {
+    setStatus: (id: string, newStatus: MessageStatus) => {
       const current = messages.find((m) => m.id === id);
       if (current?.status === newStatus) return;
       statusMutation.mutate({ id, status: newStatus });
     },
 
-    deleteOne: (id: number) => deleteMutation.mutate(id),
+    deleteOne: (id: string) => deleteMutation.mutate(id),
     deleteAll: () => deleteAllMutation.mutate(),
 
-    sendNotif: (id: number, title: string, content: string) =>
+    sendNotif: (id: string, title: string, content: string) =>
       notifMutation.mutate({ id, title, content }),
-    sendReply: (id: number, text: string) =>
+    sendReply: (id: string, text: string) =>
       replyMutation.mutate({ id, text }),
 
     deleting:       deleteMutation.isPending,

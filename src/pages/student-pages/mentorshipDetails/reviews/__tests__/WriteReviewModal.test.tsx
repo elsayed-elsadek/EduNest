@@ -18,7 +18,7 @@ describe('WriteReviewModal validation field mapping', () => {
   beforeEach(() => mutateMock.mockReset());
 
   it('maps verified rating and feedback DTO errors to their controls', async () => {
-    render(<WriteReviewModal mentorshipId={7} onClose={vi.fn()} />);
+    render(<WriteReviewModal mentorshipId={"7"} onClose={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Choose rating' }));
     fireEvent.change(screen.getByPlaceholderText('Share your experience with this mentorship...'), {
       target: { value: 'My review' },

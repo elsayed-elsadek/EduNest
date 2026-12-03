@@ -8,7 +8,7 @@ interface StatusChangeModalProps {
     isOpen: boolean;
     onClose: () => void;
     currentStatus: string;
-    mentorshipId: number;
+    mentorshipId: string;
     onStatusChange: (newStatus: string) => void;
 }
 

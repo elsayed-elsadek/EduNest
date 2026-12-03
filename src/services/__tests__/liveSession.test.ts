@@ -37,7 +37,7 @@ describe('BC-08 Batch 4 - live session dynamic key extraction', () => {
       data: { apiResponse: { 'Live session has been started': sessionInfo } },
     });
 
-    const result = await startLiveSession(42);
+    const result = await startLiveSession('42');
 
     expect(apiMock.post).toHaveBeenCalledWith('api/v1/liveSession/start/42');
     expect(result).toEqual(sessionInfo);
@@ -48,7 +48,7 @@ describe('BC-08 Batch 4 - live session dynamic key extraction', () => {
       data: { apiResponse: { 'Joined session successfully': sessionInfo } },
     });
 
-    const result = await joinMentorLiveSession(42);
+    const result = await joinMentorLiveSession('42');
 
     expect(apiMock.get).toHaveBeenCalledWith('api/v1/liveSession/join/42');
     expect(result).toEqual(sessionInfo);
@@ -59,7 +59,7 @@ describe('BC-08 Batch 4 - live session dynamic key extraction', () => {
       data: { apiResponse: { 'Joined session successfully': sessionInfo } },
     });
 
-    const result = await joinStudentLiveSession(42);
+    const result = await joinStudentLiveSession('42');
 
     expect(apiMock.get).toHaveBeenCalledWith('/api/v1/liveSession/join/42');
     expect(result).toEqual(sessionInfo);
@@ -70,7 +70,7 @@ describe('BC-08 Batch 4 - live session dynamic key extraction', () => {
       data: { apiResponse: { 'Session ended successfully': null } },
     });
 
-    const result = await endLiveSession(42);
+    const result = await endLiveSession('42');
 
     expect(apiMock.post).toHaveBeenCalledWith('api/v1/liveSession/end/42');
     expect(result).toBeNull();
@@ -81,7 +81,7 @@ describe('BC-08 Batch 4 - live session dynamic key extraction', () => {
       data: { apiResponse: { 'Wrong key': sessionInfo } },
     });
 
-    await expect(startLiveSession(42)).rejects.toThrow(
+    await expect(startLiveSession('42')).rejects.toThrow(
       'Missing required key "Live session has been started" in live session start apiResponse',
     );
   });
@@ -89,7 +89,7 @@ describe('BC-08 Batch 4 - live session dynamic key extraction', () => {
   it('handles malformed apiResponse safely with contextual error', async () => {
     apiMock.get.mockResolvedValue({ data: { apiResponse: [] } });
 
-    await expect(joinMentorLiveSession(42)).rejects.toThrow(
+    await expect(joinMentorLiveSession('42')).rejects.toThrow(
       'Expected live session join apiResponse to be an object when reading required key "Joined session successfully"',
     );
   });
@@ -100,13 +100,13 @@ describe('BC-08 Batch 4 - live session dynamic key extraction', () => {
       message: 'Request failed',
     });
 
-    await expect(startLiveSession(42)).rejects.toEqual({ message: 'Session already started' });
+    await expect(startLiveSession('42')).rejects.toEqual({ message: 'Session already started' });
   });
 
   it('preserves existing API failures for student join service', async () => {
     const error = new Error('Network down');
     apiMock.get.mockRejectedValue(error);
 
-    await expect(joinStudentLiveSession(42)).rejects.toBe(error);
+    await expect(joinStudentLiveSession('42')).rejects.toBe(error);
   });
 });

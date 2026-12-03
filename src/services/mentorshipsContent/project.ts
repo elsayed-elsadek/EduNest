@@ -2,7 +2,7 @@ import api from '../api';
 import { handleRequest } from './utils';
 
 export interface CreateProjectPayload {
-    weekId: number;
+    weekId: string;
     title: string;
     goal: string;
     brief: string;
@@ -54,7 +54,7 @@ export const createProject = async (
 };
 
 /** Delete a project by its ID */
-export const deleteProject = async (id: number): Promise<void> => {
+export const deleteProject = async (id: string): Promise<void> => {
     await handleRequest(api.delete<unknown>(`api/v1/project/${id}`));
 };
 
@@ -71,7 +71,7 @@ export interface UpdateProjectPayload {
 }
 
 export const updateProject = async (
-    id: number,
+    id: string,
     payload: UpdateProjectPayload,
     attachmentFile?: File
 ): Promise<unknown> => {

@@ -54,13 +54,13 @@ const mapMentorshipOverview = (payload: Record<string, unknown>): MentorshipOver
               : 'SESSION';
 
             return {
-              id: Number(item.id ?? 0),
+              id: String(item.id ?? ''),
               title: String(item.title ?? ''),
               type,
               dueDate: String(item.dueDate ?? ''),
               mentorshipId: String(item.mentorshipId ?? ''),
               mentorshipTitle: String(item.mentorshipTitle ?? ''),
-              weekId: Number(item.weekId ?? 0),
+              weekId: String(item.weekId ?? ''),
               weekTitle: String(item.weekTitle ?? ''),
               points: item.points == null ? null : Number(item.points),
             };
@@ -76,9 +76,9 @@ const mapMentorshipOverview = (payload: Record<string, unknown>): MentorshipOver
 
 // Query Keys
 export const mentorshipOverviewKeys = {
-  detail: (mentorshipId: string | number) => ['mentorshipOverview', mentorshipId] as const,
+  detail: (mentorshipId: string) => ['mentorshipOverview', mentorshipId] as const,
   /** BC-09 Batch 3: separate key so pending checkout status is not cached as a full overview. */
-  enrollmentStatus: (mentorshipId: string | number) =>
+  enrollmentStatus: (mentorshipId: string) =>
     ['mentorshipOverview', 'checkout-status', mentorshipId] as const,
 };
 
@@ -94,7 +94,7 @@ const OVERVIEW_PARAMS = {
  * interpretation of `afterEnroll` differs.
  */
 const requestMentorshipOverview = async (
-  mentorshipId: string | number,
+  mentorshipId: string,
   signal?: AbortSignal
 ) => {
   const { data } = await api.get<MentorshipOverviewApiResponse>(
@@ -121,7 +121,7 @@ export interface MentorshipEnrollmentStatus {
 }
 
 export const fetchMentorshipEnrollmentStatus = async (
-  mentorshipId: string | number,
+  mentorshipId: string,
   signal?: AbortSignal
 ): Promise<MentorshipEnrollmentStatus> => {
   const mentorship = await requestMentorshipOverview(mentorshipId, signal);
@@ -135,7 +135,7 @@ export const fetchMentorshipEnrollmentStatus = async (
 
 // Fetch Function — existing overview behavior is preserved (throws when not enrolled).
 export const fetchMentorshipOverview = async (
-  mentorshipId: string | number,
+  mentorshipId: string,
   signal?: AbortSignal
 ): Promise<MentorshipOverviewEnrolled> => {
   const mentorship = await requestMentorshipOverview(mentorshipId, signal);
@@ -149,7 +149,7 @@ export const fetchMentorshipOverview = async (
 };
 
 // React Query Hook
-export const useMentorshipOverview = (mentorshipId: string | number, enabled = true) => {
+export const useMentorshipOverview = (mentorshipId: string, enabled = true) => {
   return useQuery({
     queryKey: mentorshipOverviewKeys.detail(mentorshipId),
     queryFn: ({ signal }) => fetchMentorshipOverview(mentorshipId, signal),

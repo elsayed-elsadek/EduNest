@@ -38,9 +38,9 @@ const MentorshipTasks: FC = () => {
 
     // Actions state
     const [refreshTrigger, setRefreshTrigger] = useState(0);
-    const [openDropdownId, setOpenDropdownId] = useState<number | null>(null);
-    const [editTaskId, setEditTaskId] = useState<number | null>(null);
-    const [deleteTaskId, setDeleteTaskId] = useState<number | null>(null);
+    const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
+    const [editTaskId, setEditTaskId] = useState<string | null>(null);
+    const [deleteTaskId, setDeleteTaskId] = useState<string | null>(null);
     const [taskToDeleteTitle, setTaskToDeleteTitle] = useState('');
     const [isDeleting, setIsDeleting] = useState(false);
 
@@ -64,7 +64,7 @@ const MentorshipTasks: FC = () => {
                 setLoading(true);
                 setError(null);
                 const dashboard = await getTaskFullDashboard(
-                    Number(mentorshipId),
+                    String(mentorshipId),
                     searchQuery || undefined,
                     statusFilter || undefined,
                     page,

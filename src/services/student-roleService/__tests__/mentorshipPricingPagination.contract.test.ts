@@ -145,13 +145,13 @@ describe('BC-08 Batch 5 - pricing and pagination contracts', () => {
     expect(overview.upcomingItems).toEqual({
       content: [
         {
-          id: 1,
+          id: '1',
           title: 'Session 1',
           type: 'SESSION',
           dueDate: '2026-11-30T10:00:00Z',
           mentorshipId: MENTORSHIP_ID,
           mentorshipTitle: 'Mentorship',
-          weekId: 2,
+          weekId: '2',
           weekTitle: 'Week 1',
           points: null,
         },

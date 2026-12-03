@@ -5,20 +5,20 @@ export type ProjectStatus = 'SUBMITTED' | 'IN_PROGRESS' | 'PENDING' | 'APPROVED'
 // ─── Raw API shapes 
 
 export interface ProfileBadgeApi {
-  id:                number;
+  id:                string;
   title:             string;
   description:       string;
   points:            number;
-  mentorshipId:      number;
+  mentorshipId:      string;
   mentorshipTitle:   string;
   awardedByFullName: string;
   awardedAt:         string;
 }
 
 export interface ProfileProjectApi {
-  projectId:           number;
-  projectSubmissionId: number;
-  mentorshipId:        number;
+  projectId:           string;
+  projectSubmissionId: string;
+  mentorshipId:        string;
   projectTitle:        string;
   mentorshipTitle:     string;
   status:              ProjectStatus;

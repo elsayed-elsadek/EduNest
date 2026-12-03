@@ -42,10 +42,10 @@ const getCat = (v: BadgeCategory) => CATEGORIES.find(c => c.value === v) ?? CATE
 interface MentorshipInfo { id: string; name: string; }
 interface Props {
   studentName:     string;
-  studentId:       number;    // ← needed for award API
+  studentId: string;    // ← needed for award API
   mentorships:     MentorshipInfo[];
   mentorshipsLoading?: boolean;
-  earnedBadgeIds?: number[];
+  earnedBadgeIds?: string[];
   onClose:         () => void;
   onAwarded?:      () => void; // ← optional callback to refresh parent after award
 }
@@ -53,7 +53,7 @@ interface Props {
 const emptyForm = (): CreateBadgeInput => ({ title: '', category: 'ACHIEVEMENT', description: '', points: 50 });
 
 // ── Toast ─────────────────────────────────────────────────────────────────────
-const ToastStack: FC<{ toasts: { id: number; message: string; type: 'success'|'error' }[] }> = ({ toasts }) => (
+const ToastStack: FC<{ toasts: { id: string; message: string; type: 'success'|'error' }[] }> = ({ toasts }) => (
   <div className="fixed top-5 right-5 z-[200] flex flex-col gap-2 pointer-events-none">
     {toasts.map(t => (
       <div key={t.id}
@@ -293,13 +293,13 @@ const AwardBadgesModal: FC<Props> = ({
   };
 
   const [search,     setSearch    ] = useState('');
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [note,       setNote      ] = useState('');
   const [awarding,   setAwarding  ] = useState(false);
   const [showNote,   setShowNote  ] = useState(false);
   const [formMode,   setFormMode  ] = useState<null | 'create' | 'edit'>(null);
-  const [editBadge,  setEditBadge ] = useState<{ id: number; data: CreateBadgeInput } | null>(null);
-  const [deleteId,   setDeleteId  ] = useState<number | null>(null);
+  const [editBadge,  setEditBadge ] = useState<{ id: string; data: CreateBadgeInput } | null>(null);
+  const [deleteId,   setDeleteId  ] = useState<string | null>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps

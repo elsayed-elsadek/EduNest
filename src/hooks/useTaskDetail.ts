@@ -32,8 +32,8 @@ export const useTaskDetail = () => {
             setError(null);
 
             const [statsData, taskData] = await Promise.all([
-                getTaskStatistics(Number(taskId), page, PAGE_SIZE),
-                getTaskById(Number(taskId)),
+                getTaskStatistics(taskId, page, PAGE_SIZE),
+                getTaskById(taskId),
             ]);
 
             setStats(statsData);

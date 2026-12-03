@@ -31,7 +31,7 @@ export interface StudentProfileInfo {
 }
 
 export interface EnrolledMentorship {
-  mentorshipId:     number | string;
+  mentorshipId:     string;
   title:            string;
   imageUrl?:        string;   // absolute URL for mentorship cover
   status:           string;
@@ -56,12 +56,12 @@ export interface StudentProject {
 }
 
 export interface AwardedBadgeRaw {
-  id:              number;
-  badgeId:         number;
+  id:              string;
+  badgeId:         string;
   badgeTitle:      string;
-  studentId:       number;
+  studentId:       string;
   studentFullName: string;
-  awardedById:     number;
+  awardedById:     string;
   awardedAt:       string;
   note?:           string;
   badgePoints:     number;
@@ -136,7 +136,7 @@ export const extractStudentFullProfile = (response: unknown): StudentFullProfile
   const mentorshipsRaw = (fullProfile.enrolledMentorshipProgressDtoPageResponse ?? {}) as Record<string, unknown>;
   const mentorshipsContent: EnrolledMentorship[] = Array.isArray(mentorshipsRaw.content)
     ? (mentorshipsRaw.content as Record<string, unknown>[]).map(m => ({
-        mentorshipId:     m.mentorshipId as number,
+        mentorshipId:     String(m.mentorshipId ?? ''),
         title:            String(m.title            ?? ''),
         imageUrl:         toAbsolute(m.imageUrl as string | null),  // ← mentorship cover
         status:           String(m.status           ?? ''),
@@ -168,12 +168,12 @@ export const extractStudentFullProfile = (response: unknown): StudentFullProfile
   // ── Awarded badges ────────────────────────────────────────────────────────
   const awardedBadges: AwardedBadgeRaw[] = Array.isArray(fullProfile.badges)
     ? (fullProfile.badges as Record<string, unknown>[]).map(b => ({
-        id:              Number(b.id              ?? 0),
-        badgeId:         Number(b.badgeId         ?? 0),
+        id:              String(b.id              ?? ''),
+        badgeId:         String(b.badgeId         ?? ''),
         badgeTitle:      String(b.badgeTitle       ?? ''),
-        studentId:       Number(b.studentId        ?? 0),
+        studentId:       String(b.studentId        ?? ''),
         studentFullName: String(b.studentFullName  ?? ''),
-        awardedById:     Number(b.awardedById      ?? 0),
+        awardedById:     String(b.awardedById      ?? ''),
         awardedAt:       String(b.awardedAt        ?? ''),
         note:            b.note ? String(b.note)   : undefined,
         badgePoints:     Number(b.badgePoints      ?? 0),

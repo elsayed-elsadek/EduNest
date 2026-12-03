@@ -24,7 +24,7 @@ const DeleteBadgeModal: React.FC<DeleteBadgeModalProps> = ({
   onClose,
   onSuccess,
 }) => {
-  const [badgeId, setBadgeId] = useState<number | null>(null);
+  const [badgeId, setBadgeId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
 
   const queryClient = useQueryClient();
@@ -72,7 +72,7 @@ const DeleteBadgeModal: React.FC<DeleteBadgeModalProps> = ({
             type="button"
             onClick={() => {
               toast.dismiss(t.id);
-              executeDelete(badgeId);
+              executeDelete(String(badgeId));
             }}
             className="px-2.5 py-1.5 text-[10px] font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition-colors shadow-sm"
           >
@@ -92,7 +92,7 @@ const DeleteBadgeModal: React.FC<DeleteBadgeModalProps> = ({
     });
   };
 
-  const executeDelete = (id: number) => {
+  const executeDelete = (id: string) => {
     deleteBadgeMutation.mutate(id, {
       onSuccess: () => {
         toast.success('Admin badge deleted successfully!');
@@ -168,7 +168,7 @@ const DeleteBadgeModal: React.FC<DeleteBadgeModalProps> = ({
             <div className="relative">
               <select
                 value={badgeId || ''}
-                onChange={(e) => setBadgeId(Number(e.target.value))}
+                onChange={(e) => setBadgeId(e.target.value)}
                 className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:border-[var(--primary-500)] focus:ring-2 focus:ring-[var(--primary-500)]/10 transition-all appearance-none cursor-pointer"
                 disabled={isBadgesLoading}
               >

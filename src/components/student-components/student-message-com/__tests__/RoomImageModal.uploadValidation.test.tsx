@@ -18,7 +18,7 @@ describe('RoomImageModal upload validation', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('rejects WebP for chatroom avatar and does not call upload API', () => {
-    render(<RoomImageModal roomId={1} roomName="Room" onClose={() => {}} onUpdated={() => {}} />);
+    render(<RoomImageModal roomId={"1"} roomName="Room" onClose={() => {}} onUpdated={() => {}} />);
 
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
     const webp = new File(['img'], 'avatar.webp', { type: 'image/webp' });

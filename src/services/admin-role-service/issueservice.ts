@@ -32,11 +32,11 @@ export const getAllMessages = (): Promise<AllResponse> =>
   handle(api.get('api/v1/contact/all-messages'));
 
 // GET /api/v1/contact/message/{id}
-export const getMessage = (id: number): Promise<SingleResponse> =>
+export const getMessage = (id: string): Promise<SingleResponse> =>
   handle(api.get(`api/v1/contact/message/${id}`));
 
 // DELETE /api/v1/contact/message/{id}
-export const deleteMessage = (id: number): Promise<OkResponse> =>
+export const deleteMessage = (id: string): Promise<OkResponse> =>
   handle(api.delete(`api/v1/contact/message/${id}`));
 
 // DELETE /api/v1/contact/messages
@@ -45,7 +45,7 @@ export const deleteAllMessages = (): Promise<OkResponse> =>
 
 // PUT /api/v1/contact/message/{id}/status?status=PENDING
 export const updateMessageStatus = (
-  id: number,
+  id: string,
   status: ApiMessageStatus,
 ): Promise<OkResponse> =>
   handle(
@@ -57,7 +57,7 @@ export const updateMessageStatus = (
 // POST /api/v1/contact/message/{id}/notification?title=xxx
 // Body must be a JSON-encoded string: "\"content here\""
 export const sendNotification = (
-  id: number,
+  id: string,
   title: string,
   content: string,
 ): Promise<OkResponse> =>
@@ -74,7 +74,7 @@ export const sendNotification = (
 
 // POST /api/v1/contact/message/{id}/reply
 
-export const sendReply = (id: number, replyText: string): Promise<OkResponse> =>
+export const sendReply = (id: string, replyText: string): Promise<OkResponse> =>
   handle(
     api.post(
       `api/v1/contact/message/${id}/reply`,

@@ -22,7 +22,7 @@ export const useQuizQuestions = () => {
 
     // Form state
     const [formData, setFormData] = useState<CreateQuestionPayload>({
-        quizId: Number(quizId),
+        quizId: String(quizId),
         text: '',
         points: 1,
         correctAnswer: 'A',
@@ -37,7 +37,7 @@ export const useQuizQuestions = () => {
         try {
             setLoading(true);
             setError(null);
-            const response = await getQuestionsByQuizId(Number(quizId));
+            const response = await getQuestionsByQuizId(String(quizId));
             setQuestions(response.questions);
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : 'Failed to load questions';
@@ -56,7 +56,7 @@ export const useQuizQuestions = () => {
 
     const resetForm = () => {
         setFormData({
-            quizId: Number(quizId),
+            quizId: String(quizId),
             text: '',
             points: 1,
             correctAnswer: 'A',
@@ -76,7 +76,7 @@ export const useQuizQuestions = () => {
     const openEditModal = (question: Question) => {
         setEditingQuestion(question);
         setFormData({
-            quizId: Number(quizId),
+            quizId: String(quizId),
             text: question.text,
             points: question.points,
             correctAnswer: question.correctAnswer,
@@ -101,7 +101,7 @@ export const useQuizQuestions = () => {
         try {
             if (editingQuestion) {
                 const payload: UpdateQuestionPayload = {
-                    quizId: Number(quizId),
+                    quizId: String(quizId),
                     text: formData.text,
                     points: formData.points,
                     correctAnswer: formData.correctAnswer,
@@ -129,7 +129,7 @@ export const useQuizQuestions = () => {
         }
     };
 
-    const handleDelete = async (questionId: number) => {
+    const handleDelete = async (questionId: string) => {
         if (!token || !quizId) return;
 
         toast((t) => (
@@ -146,7 +146,7 @@ export const useQuizQuestions = () => {
                         onClick={async () => {
                             toast.dismiss(t.id);
                             try {
-                                await deleteQuestion(Number(quizId), questionId);
+                                await deleteQuestion(String(quizId), String(questionId));
                                 setQuestions(prev => prev.filter(q => q.id !== questionId));
                                 toast.success('Question deleted successfully');
                             } catch (err: unknown) {

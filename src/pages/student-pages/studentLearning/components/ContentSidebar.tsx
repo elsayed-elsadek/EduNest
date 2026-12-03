@@ -7,12 +7,12 @@ import { Link } from 'react-router-dom';
 interface ContentSidebarProps {
   weeks: Week[];
   mentorshipId: string;
-  selectedWeekId: number | null;
+  selectedWeekId: string | null;
   selectedItemKey: string | null;
-  onSelect: (wId: number, iId: number, type: string) => void;
+  onSelect: (wId: string, iId: string, type: string) => void;
 }
 
-const buildItemKey = (weekId: number, type: string, id: number | string) => `${weekId}-${type}-${id}`;
+const buildItemKey = (weekId: string, type: string, id: string) => `${weekId}-${type}-${id}`;
 
 const ContentSidebar = ({ 
   weeks, 
@@ -21,25 +21,25 @@ const ContentSidebar = ({
   selectedItemKey, 
   onSelect 
 }: ContentSidebarProps) => {
-  const [expandedWeeks, setExpandedWeeks] = useState<Record<number, boolean>>({});
+  const [expandedWeeks, setExpandedWeeks] = useState<Record<string, boolean>>({});
 
   // Initialize expanded state responsively
   useEffect(() => {
-    const newExpanded: Record<number, boolean> = {};
+    const newExpanded: Record<string, boolean> = {};
     weeks.forEach(week => {
       newExpanded[week.weekId] = selectedWeekId === week.weekId;
     });
     setExpandedWeeks(newExpanded);
   }, [weeks, selectedWeekId]);
 
-  const toggleWeek = (weekId: number) => {
+  const toggleWeek = (weekId: string) => {
     setExpandedWeeks(prev => ({
       ...prev,
       [weekId]: !prev[weekId]
     }));
   };
 
-  const isWeekExpanded = (weekId: number) => expandedWeeks[weekId] ?? false;
+  const isWeekExpanded = (weekId: string) => expandedWeeks[weekId] ?? false;
 
   return (
     <aside className="w-full lg:w-[350px] flex-shrink-0">

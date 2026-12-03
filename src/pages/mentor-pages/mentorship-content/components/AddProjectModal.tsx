@@ -9,7 +9,7 @@ import logger from '../../../../utils/logger';
 import { validateUpload, getAcceptAttribute } from '../../../../utils/uploadValidation';
 
 interface AddProjectModalProps {
-  weekId: number | null;
+  weekId: string | null;
   editingItem?: ContentItem | null;
   onClose: () => void;
   onSuccess: (title: string, id?: number | string) => void;
@@ -58,7 +58,7 @@ const AddProjectModal: FC<AddProjectModalProps> = ({ weekId, editingItem, onClos
           endAt: formatDateTimeLocal(endAt),
           points: points || 0,
         };
-        await updateProject(Number(editingItem.id), payload, attachmentFile || undefined);
+        await updateProject(String(editingItem.id), payload, attachmentFile || undefined);
         toast.success('Project updated successfully');
         onSuccess(title.trim(), editingItem.id);
       } else {

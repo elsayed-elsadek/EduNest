@@ -39,12 +39,12 @@ const GroupsModal: FC<GroupsModalProps> = ({ mentorshipId, onClose }) => {
     );
   }, [rooms, search]);
 
-  const handleJoin = async (roomId: number) => {
+  const handleJoin = async (roomId: string) => {
     await joinRoom.mutateAsync(roomId);
   };
 
   const handleViewGroup = (
-    roomId: number,
+    roomId: string,
     roomName: string,
     coverImage: string | null
   ) => {

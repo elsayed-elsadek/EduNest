@@ -47,7 +47,7 @@ const mapRecommended = (dto: RecommendedMentorshipDto): Course => {
   };
 };
 
-const mapTimelineEvent = (dto: UpcomingItemDto): TimelineEvent & { mentorshipId: number } => ({
+const mapTimelineEvent = (dto: UpcomingItemDto): TimelineEvent & { mentorshipId: string } => ({
   id:           String(dto.id),
   type:         dto.type as TimelineEvent['type'],
   title:        dto.title,
@@ -61,9 +61,9 @@ const mapTimelineEvent = (dto: UpcomingItemDto): TimelineEvent & { mentorshipId:
   date:         dto.dueDate ?? dto.startTime ?? '',
   status:       dto.status as TimelineEvent['status'],
   icon:         '',
-  mentorshipId: dto.mentorshipId ?? 0,
+  mentorshipId: dto.mentorshipId ?? '',
   weekId:       dto.weekId,
-  itemId:       typeof dto.id === 'number' ? dto.id : Number(dto.id),
+  itemId:       String(dto.id ?? ''),
 });
 
 //  stats from items 
@@ -78,7 +78,7 @@ const computeStats = (items: UpcomingItemDto[]): DashboardStats => ({
 export interface UseHomepageReturn {
   continueLearning: Course[];
   recommended:      Course[];
-  timelineEvents:   (TimelineEvent & { mentorshipId: number })[];
+  timelineEvents:   (TimelineEvent & { mentorshipId: string })[];
   stats:            DashboardStats;
   loading:          boolean;
   error:            string | null;
@@ -91,7 +91,7 @@ export const useHomepage = (): UseHomepageReturn => {
 
   const [continueLearning, setContinueLearning] = useState<Course[]>([]);
   const [recommended,      setRecommended]      = useState<Course[]>([]);
-  const [timelineEvents,   setTimelineEvents]   = useState<(TimelineEvent & { mentorshipId: number })[]>([]);
+  const [timelineEvents,   setTimelineEvents]   = useState<(TimelineEvent & { mentorshipId: string })[]>([]);
   const [stats,            setStats]            = useState<DashboardStats>({
     mentorshipSessions: 0, projectDeadlines: 0, assignments: 0, totalUpcoming: 0,
   });

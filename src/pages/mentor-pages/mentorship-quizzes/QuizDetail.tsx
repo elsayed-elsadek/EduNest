@@ -21,7 +21,7 @@ const QuizDetail: FC = () => {
     const [error, setError] = useState<string | null>(null);
 
     // Edit modal
-    const [editQuizId, setEditQuizId] = useState<number | null>(null);
+    const [editQuizId, setEditQuizId] = useState<string | null>(null);
     const [refreshTrigger, setRefreshTrigger] = useState(0);
 
     const [searchQuery, setSearchQuery] = useState('');
@@ -38,7 +38,7 @@ const QuizDetail: FC = () => {
             try {
                 setLoading(true);
                 setError(null);
-                const responseData = await getQuizOverview(Number(quizId), page, size);
+                const responseData = await getQuizOverview(String(quizId), page, size);
                 setData(responseData);
             } catch (err: unknown) {
                 const message = err instanceof Error ? err.message : 'Failed to load quiz details';
@@ -81,7 +81,7 @@ const QuizDetail: FC = () => {
 
     const openEdit = () => {
         if (!quizId) return;
-        setEditQuizId(Number(quizId));
+        setEditQuizId(String(quizId));
     };
 
     const filteredSubmissions = submissions.filter((sub: Submission) => {

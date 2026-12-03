@@ -11,7 +11,7 @@ export type MentorshipStatus = 'ACTIVE' | 'COMPLETED' | 'PENDING';
 // ─── Raw API shapes ───────────────────────────────────────────────────────────
 
 export interface MentorshipApi {
-  mentorshipId:       number;
+  mentorshipId:       string;
   title:              string;
   subtitle:           string | null;
   category:           string;

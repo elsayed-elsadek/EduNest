@@ -11,7 +11,7 @@ import {
 interface UserBadgesModalProps {
   isOpen: boolean;
   onClose: () => void;
-  userId: number;
+  userId: string;
   userName: string;
   mode: 'view' | 'remove';
   onSuccess?: () => void;
@@ -59,7 +59,7 @@ const UserBadgesModal: React.FC<UserBadgesModalProps> = ({
 
   const badges = data?.apiResponse?.badges || [];
 
-  const handleRemove = (userBadgeId: number, badgeName: string) => {
+  const handleRemove = (userBadgeId: string, badgeName: string) => {
     toast.promise(
       new Promise((resolve, reject) => {
         removeBadgeMutation.mutate(userBadgeId, {

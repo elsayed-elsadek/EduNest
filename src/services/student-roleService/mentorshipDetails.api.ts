@@ -6,7 +6,7 @@ import type { MentorshipDetails, MentorshipDetailsApiResponse, MentorshipSummary
 
 // ── Chat Room Types ────────────────────────────────────────────────────────
 export interface MentorshipRoomWithStatus {
-  roomId: number;
+  roomId: string;
   roomName: string;
   roomCoverImage: string | null;
   joined: boolean;
@@ -21,7 +21,7 @@ export interface MentorshipRoomsResponse {
 
 // GET /api/v1/chat-room/mentorship/{mentorshipId}/rooms-with-status
 export const getMentorshipRoomsWithStatus = async (
-  mentorshipId: number | string
+  mentorshipId: string | string
 ): Promise<MentorshipRoomWithStatus[]> => {
   const { data } = await api.get<MentorshipRoomsResponse>(
     `/api/v1/chat-room/mentorship/${mentorshipId}/rooms-with-status`
@@ -30,12 +30,12 @@ export const getMentorshipRoomsWithStatus = async (
 };
 
 // POST /api/v1/chat-room/{roomId}/join
-export const joinMentorshipRoom = async (roomId: number): Promise<void> => {
+export const joinMentorshipRoom = async (roomId: string): Promise<void> => {
   await api.post(`/api/v1/chat-room/${roomId}/join`);
 };
 
 // Hook: fetch rooms with status for a mentorship
-export const useMentorshipRooms = (mentorshipId: number | string, enabled = true) => {
+export const useMentorshipRooms = (mentorshipId: string | string, enabled = true) => {
   return useQuery({
     queryKey: ['mentorshipRooms', mentorshipId],
     queryFn: () => getMentorshipRoomsWithStatus(mentorshipId),
@@ -45,10 +45,10 @@ export const useMentorshipRooms = (mentorshipId: number | string, enabled = true
 };
 
 // Hook: join a room (mutation)
-export const useJoinRoom = (mentorshipId: number | string) => {
+export const useJoinRoom = (mentorshipId: string | string) => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (roomId: number) => joinMentorshipRoom(roomId),
+    mutationFn: (roomId: string) => joinMentorshipRoom(roomId),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['mentorshipRooms', mentorshipId] });
     },
@@ -129,15 +129,15 @@ const mapMentorshipDetails = (payload: Record<string, unknown>): MentorshipDetai
 
 // Query Keys System
 export const mentorshipDetailsKeys = {
-  detail: (mentorshipId: string | number) => ['mentorshipDetails', mentorshipId] as const,
-  overview: (mentorshipId: string | number) => ['mentorshipOverview', mentorshipId] as const,
-  content: (mentorshipId: string | number) => ['mentorshipContent', mentorshipId] as const,
-  weekContent: (weekId: string | number) => ['weekContent', weekId] as const,
+  detail: (mentorshipId: string) => ['mentorshipDetails', mentorshipId] as const,
+  overview: (mentorshipId: string) => ['mentorshipOverview', mentorshipId] as const,
+  content: (mentorshipId: string) => ['mentorshipContent', mentorshipId] as const,
+  weekContent: (weekId: string) => ['weekContent', weekId] as const,
 };
 
 // Fetch Function
 export const fetchMentorshipDetails = async (
-  mentorshipId: string | number,
+  mentorshipId: string,
   signal?: AbortSignal
 ): Promise<MentorshipDetails> => {
   const { data } = await api.get<MentorshipDetailsApiResponse>(
@@ -175,7 +175,7 @@ export const fetchMentorshipDetails = async (
 
 // Fetch Mentorship Overview (with enrollment status and progress/upcoming items)
 export const fetchMentorshipOverview = async (
-  mentorshipId: string | number,
+  mentorshipId: string,
   page = 0,
   size = 5,
   signal?: AbortSignal
@@ -201,7 +201,7 @@ export const fetchMentorshipOverview = async (
 
 // Fetch Mentorship Content
 export const fetchMentorshipContent = async (
-  mentorshipId: string | number,
+  mentorshipId: string,
   signal?: AbortSignal
 ): Promise<{ weeks: Week[] } | { error: string }> => {
   try {
@@ -231,7 +231,7 @@ export const fetchMentorshipContent = async (
 };
 
 // Custom Hook
-export const useMentorshipDetails = (mentorshipId: number | string, enabled = true) => {
+export const useMentorshipDetails = (mentorshipId: string | string, enabled = true) => {
   return useQuery({
     queryKey: mentorshipDetailsKeys.detail(mentorshipId),
     queryFn: ({ signal }) => fetchMentorshipDetails(mentorshipId, signal),
@@ -244,7 +244,7 @@ export const useMentorshipDetails = (mentorshipId: number | string, enabled = tr
 
 // Custom Hook for Mentorship Overview (enrollment status + progress + upcoming items)
 export const useMentorshipOverview = (
-  mentorshipId: number | string,
+  mentorshipId: string | string,
   page = 0,
   size = 5,
   enabled = true
@@ -260,7 +260,7 @@ export const useMentorshipOverview = (
 };
 
 // Custom Hook for Content
-export const useMentorshipContent = (mentorshipId: number | string, enabled = true) => {
+export const useMentorshipContent = (mentorshipId: string | string, enabled = true) => {
   return useQuery({
     queryKey: mentorshipDetailsKeys.content(mentorshipId),
     queryFn: ({ signal }) => fetchMentorshipContent(mentorshipId, signal),
@@ -272,7 +272,7 @@ export const useMentorshipContent = (mentorshipId: number | string, enabled = tr
 };
 
 // Prefetching Logic
-export const prefetchMentorshipDetails = async (mentorshipId: number | string) => {
+export const prefetchMentorshipDetails = async (mentorshipId: string | string) => {
   await queryClient.prefetchQuery({
     queryKey: mentorshipDetailsKeys.detail(mentorshipId),
     queryFn: ({ signal }) => fetchMentorshipDetails(mentorshipId, signal),
@@ -281,7 +281,7 @@ export const prefetchMentorshipDetails = async (mentorshipId: number | string) =
 };
 
 export const fetchWeekContent = async (
-  weekId: string | number,
+  weekId: string,
   signal?: AbortSignal
 ): Promise<WeekContent> => {
   const { data } = await api.get<WeekContentResponse>(
@@ -292,7 +292,7 @@ export const fetchWeekContent = async (
   return data.apiResponse.week;
 };
 
-export const useWeekContent = (weekId: number | string, enabled = true) => {
+export const useWeekContent = (weekId: string | string, enabled = true) => {
   return useQuery({
     queryKey: mentorshipDetailsKeys.weekContent(weekId),
     queryFn: ({ signal }) => fetchWeekContent(weekId, signal),
@@ -303,7 +303,7 @@ export const useWeekContent = (weekId: number | string, enabled = true) => {
   });
 };
 
-export const prefetchWeekContent = async (weekId: number | string) => {
+export const prefetchWeekContent = async (weekId: string | string) => {
   await queryClient.prefetchQuery({
     queryKey: mentorshipDetailsKeys.weekContent(weekId),
     queryFn: ({ signal }) => fetchWeekContent(weekId, signal),
@@ -311,7 +311,7 @@ export const prefetchWeekContent = async (weekId: number | string) => {
   });
 };
 
-export const prefetchMentorshipContent = async (mentorshipId: number | string) => {
+export const prefetchMentorshipContent = async (mentorshipId: string | string) => {
   await queryClient.prefetchQuery({
     queryKey: mentorshipDetailsKeys.content(mentorshipId),
     queryFn: ({ signal }) => fetchMentorshipContent(mentorshipId, signal),

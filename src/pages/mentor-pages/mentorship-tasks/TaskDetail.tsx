@@ -58,7 +58,7 @@ const StatusBadge: FC<{ status: TaskSubmissionItem['status']; isLate?: boolean }
 const TaskDetail: FC = () => {
     const { taskId } = useParams<{ taskId: string }>();
     const [editTaskOpen, setEditTaskOpen] = useState(false);
-    const [editTaskId, setEditTaskId] = useState<number | null>(null);
+    const [editTaskId, setEditTaskId] = useState<string | null>(null);
 
     const navigate = useNavigate();
     const {
@@ -146,7 +146,7 @@ const TaskDetail: FC = () => {
                                 if (!taskId) return;
                                 const parsed = Number(taskId);
                                 if (!Number.isFinite(parsed)) return;
-                                setEditTaskId(parsed);
+                                setEditTaskId(String(parsed));
                                 setEditTaskOpen(true);
                             }}
                             disabled={!stats}
