@@ -8,6 +8,4 @@ Disallow: /admin/
 Disallow: /private/
 Disallow: /dashboard/
 
-# Sitemap
-Sitemap: https://edunest.com/sitemap.xml
-
+# Sitemap: add the confirmed canonical production sitemap URL when available.
