@@ -39,7 +39,7 @@ const UserList: React.FC<UserListProps> = ({
   const [mainFilter, setMainFilter] = useState<'All' | 'Mentors' | 'Students' | 'Banned'>('All');
   const [roleFilter, setRoleFilter] = useState<'All' | 'MENTOR' | 'STUDENT'>('All');
   const [statusFilter, setStatusFilter] = useState<'Any' | 'Active' | 'Inactive'>('Any');
-  const [activeMenuUserId, setActiveMenuUserId] = useState<number | null>(null);
+  const [activeMenuUserId, setActiveMenuUserId] = useState<string | null>(null);
 
   useEffect(() => {
     const handleClickOutside = () => {

@@ -98,7 +98,7 @@ export const useRoomChat = () => {
   const [msgLoading, setMsgLoading] = useState(false);
 
   const mountedRef        = useRef(true);
-  const subscribedRoomRef = useRef<number | null>(null);
+  const subscribedRoomRef = useRef<string | null>(null);
   const activeRoomRef     = useRef<Chat | null>(null);
 
   useEffect(() => {
@@ -157,7 +157,7 @@ export const useRoomChat = () => {
 
       wsService.subscribeToRoom(room.roomId!, (data) => {
         if (!mountedRef.current) return;
-        const dto = data as RoomMessageDto & { type?: string; messageId?: number };
+        const dto = data as RoomMessageDto & { type?: string; messageId?: string };
 
         if (dto.type === 'DELETE' && dto.messageId) {
           setMessages(prev => {
@@ -198,7 +198,7 @@ export const useRoomChat = () => {
     });
   }, [token]);
 
-  const sendMessage = useCallback((roomId: number, content: string) => {
+  const sendMessage = useCallback((roomId: string, content: string) => {
     wsService.sendToRoom(roomId, content);
   }, []);
 
@@ -209,7 +209,7 @@ export const useRoomChat = () => {
     setMessages(prev =>
       prev.map(m => m.id === messageId ? { ...m, content, edited: true } : m)
     );
-    await apiEditMsg(roomId, Number(messageId), content);
+    await apiEditMsg(roomId, messageId, content);
   }, []);
 
   // ── Delete: REMOVE from array (clean) — "deleted" label only in current session
@@ -230,7 +230,7 @@ export const useRoomChat = () => {
     });
 
     try {
-      await apiDeleteMsg(roomId, Number(messageId));
+      await apiDeleteMsg(roomId, messageId);
     } catch {
       const res = await getRoomMessages(roomId, 30).catch(() => null);
       if (res && mountedRef.current) {
@@ -246,7 +246,7 @@ export const useRoomChat = () => {
     }
   }, []);
 
-  const handleDeleteRoom = useCallback(async (roomId: number): Promise<void> => {
+  const handleDeleteRoom = useCallback(async (roomId: string): Promise<void> => {
     await apiDeleteRoom(roomId);
     if (!mountedRef.current) return;
     setRooms(prev => prev.filter(r => r.roomId !== roomId));
@@ -257,13 +257,13 @@ export const useRoomChat = () => {
     setMessages([]);
   }, []);
 
-  const handleUpdateRoomImage = useCallback((roomId: number, newImageUrl: string) => {
+  const handleUpdateRoomImage = useCallback((roomId: string, newImageUrl: string) => {
     if (!mountedRef.current) return;
     setRooms(prev => prev.map(r => r.roomId === roomId ? { ...r, userAvatar: newImageUrl } : r));
     setActiveRoom(prev => prev?.roomId === roomId ? { ...prev, userAvatar: newImageUrl } : prev);
   }, []);
 
-  const handleCreateRoom = useCallback(async (mentorshipId: number, name: string) => {
+  const handleCreateRoom = useCallback(async (mentorshipId: string, name: string) => {
     await apiCreateRoom(mentorshipId, name);
     await fetchRooms();
   }, [fetchRooms]);

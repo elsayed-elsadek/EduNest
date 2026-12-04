@@ -20,9 +20,9 @@ import DeleteBadgeModal from './components/DeleteBadgeModal';
 
 type UnknownBadge = {
   badge?: { id?: number; title?: string };
-  badgeId?: number;
+  badgeId?: string;
   id?: number;
-  userBadgeId?: number;
+  userBadgeId?: string;
   badgeTitle?: string;
   recognitionNote?: string;
   name?: string;

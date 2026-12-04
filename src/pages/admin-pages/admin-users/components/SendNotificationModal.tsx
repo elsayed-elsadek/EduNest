@@ -6,7 +6,7 @@ import { useAdminSendNotification } from '../../../../services/admin-role-servic
 interface SendNotificationModalProps {
   isOpen: boolean;
   onClose: () => void;
-  userId: number;
+  userId: string;
   userName: string;
 }
 

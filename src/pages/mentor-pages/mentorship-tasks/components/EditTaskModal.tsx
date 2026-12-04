@@ -9,7 +9,7 @@ import { validateUpload, getAcceptAttribute } from '../../../../utils/uploadVali
 interface EditTaskModalProps {
     isOpen: boolean;
     onClose: () => void;
-    taskId: number | null;
+    taskId: string | null;
     onSuccess: () => void;
 }
 

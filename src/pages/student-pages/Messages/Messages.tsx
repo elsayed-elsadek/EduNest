@@ -16,7 +16,7 @@ import type { Chat, ChatTab } from '../../../types/mentor-meaasges.types';
 
 interface OpenChatState {
   openDirectChatWith?: { email: string; name: string; avatar?: string };
-  openRoomById?: { roomId: number; roomName: string; coverImage?: string };
+  openRoomById?: { roomId: string; roomName: string; coverImage?: string };
 }
 
 const DIRECT_CHAT_UNAVAILABLE_MESSAGE = 'This conversation is unavailable.';

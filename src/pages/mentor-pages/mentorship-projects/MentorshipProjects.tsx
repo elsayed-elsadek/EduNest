@@ -27,9 +27,9 @@ const MentorshipProjects: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(0);
 
   // Actions state
-  const [activeDropdown, setActiveDropdown] = useState<number | null>(null);
+  const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [projectToEdit, setProjectToEdit] = useState<ProjectResponse | null>(null);
-  const [projectToDelete, setProjectToDelete] = useState<number | null>(null);
+  const [projectToDelete, setProjectToDelete] = useState<string | null>(null);
 
   const fetchDashboard = async () => {
     if (!id) return;
@@ -245,19 +245,19 @@ const MentorshipProjects: React.FC = () => {
                           <Eye size={16} /> Details
                         </Link>
                         <div className="relative">
-                          {activeDropdown === item.project.id && (
+                          {activeDropdown === String(item.project.id) && (
                             <div
                               className="fixed inset-0 z-40"
                               onClick={() => setActiveDropdown(null)}
                             />
                           )}
                           <button
-                            onClick={() => setActiveDropdown(activeDropdown === item.project.id ? null : item.project.id)}
+                            onClick={() => setActiveDropdown(activeDropdown === String(item.project.id) ? null : String(item.project.id))}
                             className="relative z-5 p-1.5 text-gray-400 hover:bg-gray-100 rounded-lg border border-gray-200"
                           >
                             <MoreVertical size={16} />
                           </button>
-                          {activeDropdown === item.project.id && (
+                          {activeDropdown === String(item.project.id) && (
                             <div className="absolute right-0 top-full mt-1 z-50 w-32 bg-white rounded-lg shadow-lg border border-gray-100 overflow-hidden py-1">
                               <button
                                 onClick={() => { setProjectToEdit(item.project); setActiveDropdown(null); }}
@@ -266,7 +266,7 @@ const MentorshipProjects: React.FC = () => {
                                 <Edit size={14} /> Edit
                               </button>
                               <button
-                                onClick={() => { setProjectToDelete(item.project.id); setActiveDropdown(null); }}
+                                onClick={() => { setProjectToDelete(String(item.project.id)); setActiveDropdown(null); }}
                                 className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
                               >
                                 <Trash2 size={14} /> Delete

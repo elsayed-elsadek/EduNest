@@ -19,7 +19,7 @@ import { getBackendErrorMessage } from '../../../../services/student-roleService
 import logger from '../../../../utils/logger';
 
 interface QuizSubmissionProps {
-  quizId: number;
+  quizId: string;
 }
 
 type Stage =
@@ -93,7 +93,7 @@ const QuizSubmission = ({ quizId }: QuizSubmissionProps) => {
   const [errorMsg, setErrorMsg] = useState('');
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
-  const [answers, setAnswers] = useState<Record<number, string>>({});
+  const [answers, setAnswers] = useState<Record<string, string>>({});
   const [currentIdx, setCurrentIdx] = useState(0);
   const [timeLeft, setTimeLeft] = useState(0);
 
@@ -137,7 +137,7 @@ const QuizSubmission = ({ quizId }: QuizSubmissionProps) => {
     submittingRef.current = true;
 
     const payload: Answer[] = Object.entries(answers).map(([qId, sel]) => ({
-      questionId: parseInt(qId),
+      questionId: qId,
       selectedAnswer: sel,
     }));
 
@@ -252,7 +252,7 @@ const QuizSubmission = ({ quizId }: QuizSubmissionProps) => {
     }
   };
 
-  const handleAnswerSelect = (qId: number, option: string) =>
+  const handleAnswerSelect = (qId: string, option: string) =>
     setAnswers(prev => ({ ...prev, [qId]: option }));
 
   const handleNext = () => {

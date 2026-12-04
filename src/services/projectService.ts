@@ -22,7 +22,7 @@ export interface ProjectResponse {
   endAt: string;
   points: number;
   status: string; // "PUBLISHED" | "DRAFT"
-  weekId: number;
+  weekId: string;
   createdAt: string;
 }
 
@@ -66,8 +66,8 @@ export const getProjectDashboard = async (
 
 export interface TaskSubmission {
   submissionId: string;
-  projectId: number;
-  studentId: number;
+  projectId: string;
+  studentId: string;
   studentFullName: string;
   fileUrl: string | null;
   uploadedFilePath: string | null;

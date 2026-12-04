@@ -12,7 +12,7 @@ const IssuesPage: FC = () => {
     deleting, deletingAll, sendingReply, sendingNotif,
   } = useIssues();
 
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filter,     setFilter]     = useState<FilterTab>('all');
   const [showDetail, setShowDetail] = useState(false);
 
@@ -22,12 +22,12 @@ const IssuesPage: FC = () => {
 
   const unreadCount = messages.filter(m => m.unread).length;
 
-  const handleSelect = (id: number) => {
+  const handleSelect = (id: string) => {
     setSelectedId(id);
     setShowDetail(true);
   };
 
-  const handleDeleteOne = (id: number) => {
+  const handleDeleteOne = (id: string) => {
     deleteOne(id);
     if (selectedId === id) { setSelectedId(null); setShowDetail(false); }
   };

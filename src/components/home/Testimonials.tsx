@@ -6,9 +6,9 @@ import { TESTIMONIALS_DATA, FAQ_ITEMS } from '../../utils/constants';
 import askedImg from '../../assets/homePage/Questions-pana.svg'; 
 
 const CombinedClientAndFAQSections: React.FC = () => {
-  const [openId, setOpenId] = useState<number | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
 
-  const toggleAccordion = (id: number) => {
+  const toggleAccordion = (id: string) => {
     setOpenId(openId === id ? null : id);
   };
   
@@ -68,12 +68,12 @@ const CombinedClientAndFAQSections: React.FC = () => {
 
   // 2. قسم الأسئلة المتكررة (FAQ Section)
   const renderAccordionItem = (item: typeof FAQ_ITEMS[0]) => {
-    const isOpen = openId === item.id;
+    const isOpen = openId === String(item.id);
     return (
       <div key={item.id} className="border border-gray-200 rounded-lg mb-4 last:mb-0 bg-white">
         <button
           className="flex justify-between items-center w-full p-4 text-left font-medium text-base text-gray-700 transition-colors"
-          onClick={() => toggleAccordion(item.id)}
+          onClick={() => toggleAccordion(String(item.id))}
           aria-expanded={isOpen}
         >
           <span>{item.question}</span>

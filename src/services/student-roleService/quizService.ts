@@ -10,7 +10,7 @@ import type {
 } from '../../types/student-role-types/quiz.types';
 import axios from 'axios';
 
-export const getQuizDetails = async (id: number): Promise<Quiz> => {
+export const getQuizDetails = async (id: string): Promise<Quiz> => {
   const response = await api.get(`/api/v1/quiz/${id}`);
   return getRequiredApiResponseKey<Quiz>(
     response.data?.apiResponse,
@@ -19,7 +19,7 @@ export const getQuizDetails = async (id: number): Promise<Quiz> => {
   );
 };
 
-export const getQuizQuestions = async (quizId: number): Promise<Question[]> => {
+export const getQuizQuestions = async (quizId: string): Promise<Question[]> => {
   const response = await api.get(`/api/v1/question/student/fetch/${quizId}`);
   return getRequiredApiResponseKey<Question[]>(
     response.data?.apiResponse,
@@ -29,14 +29,14 @@ export const getQuizQuestions = async (quizId: number): Promise<Question[]> => {
 };
 
 export const submitQuizAnswers = async (
-  quizId: number,
+  quizId: string,
   answers: Answer[]
 ): Promise<QuizSubmissionResponse> => {
   const response = await api.post(`/api/v1/submit-quiz-answer/${quizId}`, { answers });
   return response.data.apiResponse;
 };
 
-export const getMyAnswers = async (quizId: number): Promise<MyAnswersResponse | null> => {
+export const getMyAnswers = async (quizId: string): Promise<MyAnswersResponse | null> => {
   try {
     const response = await api.get(`/api/v1/my-answers/${quizId}`);
     return response.data.apiResponse ?? null;

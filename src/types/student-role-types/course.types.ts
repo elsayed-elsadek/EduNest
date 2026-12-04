@@ -24,8 +24,8 @@ export interface TimelineEvent {
   date: string;
   status: 'UPCOMING' | 'COMPLETED' | 'IN_PROGRESS';
   icon?: string;
-  mentorshipId?: number;
-  weekId?: number;
-  itemId?: number;
+  mentorshipId?: string;
+  weekId?: string;
+  itemId?: string;
 }
 

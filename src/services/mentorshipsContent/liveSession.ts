@@ -45,7 +45,7 @@ export const createLiveSession = async (payload: CreateLiveSessionPayload): Prom
 };
 
 /** Delete a live session by its ID */
-export const deleteLiveSession = async (sessionId: number): Promise<void> => {
+export const deleteLiveSession = async (sessionId: string): Promise<void> => {
     await handleRequest(api.delete<unknown>(`api/v1/liveSession/delete/${sessionId}`));
 };
 
@@ -59,7 +59,7 @@ export interface MentorshipPaginatedItems<T = unknown> {
 }
 
 export interface LiveSession {
-    id: number;
+    id: string;
     title: string;
     mentorshipTitle: string;
     weekTitle: string;
@@ -96,7 +96,7 @@ export interface UpdateLiveSessionPayload {
     scheduledAt?: string;
 }
 
-export const updateLiveSession = async (sessionId: number | string, payload: UpdateLiveSessionPayload): Promise<unknown> => {
+export const updateLiveSession = async (sessionId: string | string, payload: UpdateLiveSessionPayload): Promise<unknown> => {
     const body: { title?: string; scheduledAt?: string } = {};
     if (payload.title !== undefined) body.title = payload.title;
     if (payload.scheduledAt !== undefined) {
@@ -121,7 +121,7 @@ export interface SessionActionResponse {
 }
 
 export interface LiveSessionInfo {
-    sessionId: number;
+    sessionId: string;
     sessionTitle: string;
     sessionStartDate: string;
     sessionStatus: string; // 'LIVE', 'ENDED', etc.
@@ -131,7 +131,7 @@ export interface LiveSessionInfo {
 /**
  * Start a live session by session ID
  */
-export const startLiveSession = async (sessionId: number): Promise<LiveSessionInfo> => {
+export const startLiveSession = async (sessionId: string): Promise<LiveSessionInfo> => {
     const raw = await handleRequest(api.post<SessionActionResponse>(`api/v1/liveSession/start/${sessionId}`));
     const data = raw as SessionActionResponse;
     return getRequiredApiResponseKey<LiveSessionInfo>(
@@ -144,7 +144,7 @@ export const startLiveSession = async (sessionId: number): Promise<LiveSessionIn
 /**
  * End an ongoing live session by session ID
  */
-export const endLiveSession = async (sessionId: number): Promise<LiveSessionInfo | null> => {
+export const endLiveSession = async (sessionId: string): Promise<LiveSessionInfo | null> => {
     const raw = await handleRequest(api.post<SessionActionResponse>(`api/v1/liveSession/end/${sessionId}`));
     const data = raw as SessionActionResponse;
     return getRequiredApiResponseKey<LiveSessionInfo | null>(
@@ -157,7 +157,7 @@ export const endLiveSession = async (sessionId: number): Promise<LiveSessionInfo
 /**
  * Join a live session using session ID
  */
-export const joinLiveSession = async (sessionId: number): Promise<LiveSessionInfo> => {
+export const joinLiveSession = async (sessionId: string): Promise<LiveSessionInfo> => {
     // Expected to return meeting info if LIVE, might throw error if ended
     const raw = await handleRequest(api.get<SessionActionResponse>(`api/v1/liveSession/join/${sessionId}`));
     const data = raw as SessionActionResponse;

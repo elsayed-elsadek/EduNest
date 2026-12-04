@@ -106,7 +106,7 @@ const MentorshipHeader: FC<MentorshipHeaderProps> = ({
                 isOpen={showStatusModal}
                 onClose={() => setShowStatusModal(false)}
                 currentStatus={currentStatus}
-                mentorshipId={mentorship.id as number}
+                mentorshipId={String(mentorship.id)}
                 onStatusChange={(newStatus) => onStatusChange?.(newStatus)}
             />
         </div>

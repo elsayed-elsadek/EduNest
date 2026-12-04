@@ -7,11 +7,11 @@ import StatusPill from './StatusPill';
 
 interface InboxListProps {
   messages      : AdminMessage[];
-  selectedId    : number | null;
+  selectedId    : string | null;
   filter        : FilterTab;
-  onSelect      : (id: number) => void;
+  onSelect      : (id: string) => void;
   onFilter      : (f: FilterTab) => void;
-  onDeleteOne?  : (id: number) => void;
+  onDeleteOne?  : (id: string) => void;
   unreadCount   : number;
   deleting?     : boolean;
 }
@@ -33,7 +33,7 @@ const InboxList: FC<InboxListProps> = ({
   unreadCount,
   deleting,
 }) => {
-  const [contextMenu, setContextMenu] = useState<{ id: number; x: number; y: number } | null>(null);
+  const [contextMenu, setContextMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   const contextRef = useRef<HTMLDivElement>(null);
   const filtered =
     filter === 'all' ? messages : messages.filter(m => m.status === filter);
@@ -48,7 +48,7 @@ const InboxList: FC<InboxListProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleContextMenu = (e: React.MouseEvent, msgId: number) => {
+  const handleContextMenu = (e: React.MouseEvent, msgId: string) => {
     e.preventDefault();
     setContextMenu({ id: msgId, x: e.clientX, y: e.clientY });
   };

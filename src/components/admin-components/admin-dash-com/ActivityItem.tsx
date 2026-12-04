@@ -47,7 +47,7 @@ const ICON_CONFIG: Record<ActivityType, {
 
 interface ActivityItemProps {
   event: ActivityEvent;
-  onDelete?: (id: number) => void;
+  onDelete?: (id: string) => void;
   isDeleting?: boolean;
 }
 

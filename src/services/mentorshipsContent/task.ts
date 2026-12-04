@@ -6,7 +6,7 @@ import logger from '../../utils/logger';
 
 export interface CreateTaskPayload {
   title: string;
-  weekId: number;
+  weekId: string;
   description?: string;
   points: number;
   passPoints: number;
@@ -36,7 +36,7 @@ export interface TaskDashboardDTO {
 
 export interface TaskResponseContent {
   uploadedAttachmentPath: string | undefined;
-  id: number;
+  id: string;
   title: string;
   status: 'DRAFT' | 'PUBLISHED';
   description?: string;
@@ -64,8 +64,8 @@ export interface TaskFullDashboard {
 }
 
 export interface TaskSubmission {
-  id: number;
-  studentId?: number;
+  id: string;
+  studentId?: string;
   studentName: string;
   score: number | null;
   feedback?: string | null;
@@ -105,8 +105,8 @@ export interface TaskStatistics {
 
 export interface TaskSubmissionItem {
   submissionId: string;
-  taskId: number;
-  studentId: number;
+  taskId: string;
+  studentId: string;
   studentFullName: string;
   fileUrl: string | null;
   uploadedFilePath: string | null;
@@ -178,14 +178,14 @@ export const createTask = async (
 
 // ─── DELETE TASK ─────────────────────────────────────────────────
 
-export const deleteTask = async (id: number): Promise<void> => {
+export const deleteTask = async (id: string): Promise<void> => {
   await handleRequest(api.delete(`api/v1/task/${id}`));
 };
 
 // ─── UPDATE TASK ─────────────────────────────────────────────────
 
 export const updateTask = async (
-  id: number,
+  id: string,
   payload: UpdateTaskPayload,
   attachmentFile?: File
 ): Promise<unknown> => {
@@ -239,7 +239,7 @@ export const updateTask = async (
 // ─── DASHBOARD ───────────────────────────────────────────────────
 
 export const getTaskFullDashboard = async (
-  mentorshipId: number,
+  mentorshipId: string,
   taskName?: string,
   status?: string,
   page: number = 0,
@@ -269,7 +269,7 @@ export const getTaskFullDashboard = async (
 // ─── GET TASK BY ID ──────────────────────────────────────────────
 
 export const getTaskById = async (
-  taskId: number
+  taskId: string
 ): Promise<TaskResponseContent> => {
 
   const raw = await handleRequest(
@@ -287,7 +287,7 @@ export const getTaskById = async (
 // ─── SUBMISSIONS ─────────────────────────────────────────────────
 
 export const getTaskSubmissions = async (
-  taskId: number,
+  taskId: string,
   page: number = 0,
   size: number = 10
 ): Promise<TaskSubmissionPageResponse> => {
@@ -307,7 +307,7 @@ export const getTaskSubmissions = async (
 // ─── TASK STATISTICS ─────────────────────────────────────────────
 
 export const getTaskStatistics = async (
-  taskId: number,
+  taskId: string,
   page: number = 0,
   size: number = 6
 ): Promise<TaskStatistics> => {

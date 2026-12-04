@@ -18,34 +18,34 @@ import logger from '../../../utils/logger';
 
 const StudentMentorshipContent = () => {
   const { mentorshipId, weekId } = useParams<{ mentorshipId: string; weekId?: string }>();
-  const normalizedWeekId = weekId ? Number(weekId) : null;
-  const isWeekView = !!normalizedWeekId && normalizedWeekId > 0;
+  const normalizedWeekId = weekId || null;
+  const isWeekView = !!normalizedWeekId;
   
   const mentorshipQuery = useMentorshipContent(mentorshipId || '');
-  const weekQuery = useWeekContent(normalizedWeekId || 0, isWeekView);
+  const weekQuery = useWeekContent(normalizedWeekId ?? '', isWeekView);
   
   const data = isWeekView ? (weekQuery.data as WeekContent | undefined) : (mentorshipQuery.data as { weeks: Week[] } | undefined);
   const isLoading = isWeekView ? weekQuery.isLoading : mentorshipQuery.isLoading;
 
   
-  const [selectedWeekId, setSelectedWeekId] = useState<number | null>(null);
+  const [selectedWeekId, setSelectedWeekId] = useState<string | null>(null);
   const [selectedItemKey, setSelectedItemKey] = useState<string | null>(null);
   const [showIframe, setShowIframe] = useState(false);
   const [meetingUrl, setMeetingUrl] = useState<string>('');
   const [isJoining, setIsJoining] = useState(false);
 
-  const buildItemKey = (weekId: number, type: string, id: number | string) => `${weekId}-${type}-${id}`;
+  const buildItemKey = (weekId: string, type: string, id: string) => `${weekId}-${type}-${id}`;
 
   const parseItemKey = (itemKey: string) => {
     const [weekIdStr, type, ...idParts] = itemKey.split('-');
     if (!weekIdStr || !type || idParts.length === 0) return null;
-    const weekId = Number(weekIdStr);
-    const id = Number(idParts.join('-'));
-    if (Number.isNaN(weekId) || Number.isNaN(id)) return null;
+    const weekId = weekIdStr;
+    const id = idParts.join('-');
+    if (!weekId || !id) return null;
     return { weekId, type, id };
   };
 
-  const handleJoinSession = async (sessionId: number) => {
+  const handleJoinSession = async (sessionId: string) => {
     setIsJoining(true);
     try {
       const session = await joinLiveSession(sessionId);
@@ -77,7 +77,7 @@ const StudentMentorshipContent = () => {
   };
 
   const location = useLocation();
-  const locationState = location.state as { weekId?: number | string; itemId?: number | string; itemKey?: string } | null;
+  const locationState = location.state as { weekId?: string | number; itemId?: string | number; itemKey?: string } | null;
 
   const weeks: Week[] = useMemo(() => {
     if (isWeekView && data) {
@@ -119,34 +119,29 @@ const StudentMentorshipContent = () => {
       }
 
       if (locationState?.itemId != null) {
-        const parsedItemId = typeof locationState.itemId === 'string'
-          ? Number(locationState.itemId)
-          : locationState.itemId;
+        const parsedItemId = String(locationState.itemId);
+        const parsedWeekId = locationState.weekId != null ? String(locationState.weekId) : null;
 
-        const parsedWeekId = typeof locationState.weekId === 'string'
-          ? Number(locationState.weekId)
-          : locationState.weekId ?? null;
-
-        if (!Number.isNaN(parsedItemId)) {
-          if (parsedWeekId != null && !Number.isNaN(parsedWeekId)) {
-            const week = weeks.find(w => w.weekId === parsedWeekId);
-            const foundItem = week?.items.find(item => item.id === parsedItemId);
+        if (parsedItemId) {
+          if (parsedWeekId) {
+            const week = weeks.find(w => String(w.weekId) === parsedWeekId);
+            const foundItem = week?.items.find(item => String(item.id) === parsedItemId);
             if (week && foundItem) {
-              setSelectedWeekId(parsedWeekId);
-              setSelectedItemKey(buildItemKey(parsedWeekId, foundItem.type, foundItem.id));
+              setSelectedWeekId(String(week.weekId));
+              setSelectedItemKey(buildItemKey(String(week.weekId), foundItem.type, String(foundItem.id)));
               return true;
             }
           }
 
           const matchingItems = weeks.flatMap(week =>
             week.items
-              .filter(item => item.id === parsedItemId)
-              .map(item => ({ weekId: week.weekId, item }))
+              .filter(item => String(item.id) === parsedItemId)
+              .map(item => ({ weekId: String(week.weekId), item }))
           );
 
           if (matchingItems.length === 1) {
             setSelectedWeekId(matchingItems[0].weekId);
-            setSelectedItemKey(buildItemKey(matchingItems[0].weekId, matchingItems[0].item.type, matchingItems[0].item.id));
+            setSelectedItemKey(buildItemKey(matchingItems[0].weekId, matchingItems[0].item.type, String(matchingItems[0].item.id)));
             return true;
           }
         }

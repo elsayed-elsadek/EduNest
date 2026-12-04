@@ -1,6 +1,6 @@
 
 export interface Quiz {
-  id: number;
+  id: string;
   title: string;
   durationMinutes: number;
   description: string | null;
@@ -12,7 +12,7 @@ export interface Quiz {
 }
 
 export interface Question {
-  id: number;
+  id: string;
   text: string;
   points: number;
   optionA: string;
@@ -22,13 +22,13 @@ export interface Question {
 }
 
 export interface Answer {
-  questionId: number;
+  questionId: string;
   selectedAnswer: string;
 }
 
 export interface StudentDetails {
-  id: number;
-  studentId: number;
+  id: string;
+  studentId: string;
   studentName: string;
   score: number;
   totalPoints: number;
@@ -41,7 +41,7 @@ export interface QuizSubmissionResponse {
 }
 
 export interface ReviewAnswerItem {
-  questionId: number;
+  questionId: string;
   text: string;
   optionA: string;
   optionB: string;
@@ -57,7 +57,7 @@ export interface MyAnswersResponse {
 }
 
 export interface StudentAnswerItem {
-  questionId: number;
+  questionId: string;
   selectedAnswer: string;
 }
 

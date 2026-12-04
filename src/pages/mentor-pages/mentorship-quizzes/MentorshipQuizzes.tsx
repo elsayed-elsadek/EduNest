@@ -33,9 +33,9 @@ const MentorshipQuizzes: FC = () => {
 
     // Actions state
     const [refreshTrigger, setRefreshTrigger] = useState(0);
-    const [openDropdownId, setOpenDropdownId] = useState<number | null>(null);
-    const [editQuizId, setEditQuizId] = useState<number | null>(null);
-    const [deleteQuizId, setDeleteQuizId] = useState<number | null>(null);
+    const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
+    const [editQuizId, setEditQuizId] = useState<string | null>(null);
+    const [deleteQuizId, setDeleteQuizId] = useState<string | null>(null);
     const [quizToDeleteTitle, setQuizToDeleteTitle] = useState('');
     const [isDeleting, setIsDeleting] = useState(false);
 
@@ -61,7 +61,7 @@ const MentorshipQuizzes: FC = () => {
                 setError(null);
 
                 // Fetch all quizzes at once — filtering & pagination handled client-side
-                const responseData = await getMentorshipQuizzesOverview(Number(mentorshipId), 0, 1000);
+                const responseData = await getMentorshipQuizzesOverview(String(mentorshipId), 0, 1000);
                 if (active) {
                     setStats(responseData.quizDashboardDTO);
                     setAllQuizzes(responseData.quizOverviewDtoPageResponse.content || []);

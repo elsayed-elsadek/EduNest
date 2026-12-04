@@ -6,7 +6,7 @@ import { getAssetUrl } from '../../../config/env';
 import { validateUpload, getAcceptAttribute } from '../../../utils/uploadValidation';
 
 interface Props {
-  roomId:        number;
+  roomId: string;
   roomName:      string;
   currentImage?: string;
   onClose:       () => void;

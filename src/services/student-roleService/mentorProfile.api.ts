@@ -16,7 +16,7 @@ export interface SocialMediaLink {
 }
 
 export interface MentorProfileMentorship {
-  id: number;
+  id: string;
   difficultyLevel: string;
   price: number;
   discountPercentage: number;
@@ -28,11 +28,11 @@ export interface MentorProfileMentorship {
 }
 
 export interface MentorProfileReview {
-  id: number;
+  id: string;
   userName: string;
   rating: number;
   feedBack: string;
-  mentorshipId: number;
+  mentorshipId: string;
   mentorshipTitle: string;
   createdAt: string | null;
 }
@@ -80,7 +80,7 @@ export interface MentorProfileApiResponse {
 }
 
 const mapMentorship = (item: Record<string, unknown>): MentorProfileMentorship => ({
-  id: Number(item.id ?? 0),
+  id: String(item.id ?? ''),
   difficultyLevel: String(item.difficultyLevel ?? 'UNKNOWN'),
   price: Number(item.price ?? 0),
   discountPercentage: Number(item.discountPercentage ?? 0),
@@ -92,11 +92,11 @@ const mapMentorship = (item: Record<string, unknown>): MentorProfileMentorship =
 });
 
 const mapReview = (item: Record<string, unknown>): MentorProfileReview => ({
-  id: Number(item.id ?? 0),
+  id: String(item.id ?? ''),
   userName: String(item.userName ?? 'Anonymous'),
   rating: Number(item.rating ?? 0),
   feedBack: String(item.feedBack ?? ''),
-  mentorshipId: Number(item.mentorshipId ?? 0),
+  mentorshipId: String(item.mentorshipId ?? ''),
   mentorshipTitle: String(item.mentorshipTitle ?? ''),
   createdAt: item.createdAt ? String(item.createdAt) : null,
 });

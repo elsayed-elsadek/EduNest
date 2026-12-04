@@ -38,22 +38,22 @@ describe('BC-04 multipart Content-Type regression', () => {
   it('does not force multipart Content-Type on verified upload wrappers', async () => {
     const file = new File(['content'], 'avatar.png', { type: 'image/png' });
 
-    await submitTask(10, { file });
+    await submitTask('10', { file });
     expectNoManualMultipartHeader(apiMock.post);
 
-    await submitProject(20, { file });
+    await submitProject('20', { file });
     expectNoManualMultipartHeader(apiMock.post);
 
     await updateStudentProfileImage(file);
     expectNoManualMultipartHeader(apiMock.patch);
 
-    await updateRoomImage(30, file);
+    await updateRoomImage('30', file);
     expectNoManualMultipartHeader(apiMock.put);
 
-    await createTask({ title: 'T', weekId: 1, points: 10, passPoints: 5 }, file);
+    await createTask({ title: 'T', weekId: '1', points: 10, passPoints: 5 }, file);
     expectNoManualMultipartHeader(apiMock.post);
 
-    await updateTask(40, { title: 'T2' }, file);
+    await updateTask('40', { title: 'T2' }, file);
     expectNoManualMultipartHeader(apiMock.patch);
 
     await updateMentorProfileImage(file);

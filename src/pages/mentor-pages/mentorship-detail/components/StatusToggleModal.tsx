@@ -31,7 +31,7 @@ const StatusToggleModal: React.FC<StatusToggleModalProps> = ({
   const handleToggle = async () => {
     setLoading(true);
     try {
-      await updateMentorshipStatus(mentorshipId, newStatus as 'ACTIVE' | 'DRAFT');
+      await updateMentorshipStatus(String(mentorshipId), newStatus as 'ACTIVE' | 'DRAFT');
 
       toast.success(`Mentorship ${actionText.toLowerCase()}d successfully!`);
       onStatusUpdated(newStatus);

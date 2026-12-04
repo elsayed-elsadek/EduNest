@@ -77,8 +77,8 @@ const TimelineItem: FC<{ event: TimelineEvent }> = ({ event }) => {
   const cfg = TYPE_CONFIG[event.type] ?? FALLBACK_CONFIG;
 
   const handleClick = () => {
-    const mentorshipId = (event as { mentorshipId?: number }).mentorshipId ?? Number(event.id);
-    const weekId = (event as { weekId?: number }).weekId;
+    const mentorshipId = (event as { mentorshipId?: string }).mentorshipId ?? Number(event.id);
+    const weekId = (event as { weekId?: string }).weekId;
     const itemId = (event as { itemId?: number }).itemId ?? Number(event.id);
     const itemType = event.type;
     const itemKey = `${weekId ?? ''}-${itemType}-${itemId}`;

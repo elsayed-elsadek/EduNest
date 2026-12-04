@@ -2,7 +2,7 @@ import api from '../api';
 import { handleRequest } from './utils';
 
 export interface CreateLecturePayload {
-    weekId: number;
+    weekId: string;
     title: string;
     lectureUrl: string;
 }
@@ -18,7 +18,7 @@ export const createLecture = async (payload: CreateLecturePayload): Promise<unkn
 };
 
 /** Delete a lecture by its ID */
-export const deleteLecture = async (id: number): Promise<void> => {
+export const deleteLecture = async (id: string): Promise<void> => {
     await handleRequest(api.delete<unknown>(`/lectures/${id}`));
 };
 
@@ -28,7 +28,7 @@ export interface UpdateLecturePayload {
     lectureUrl?: string;
 }
 
-export const updateLecture = async (id: number, payload: UpdateLecturePayload): Promise<unknown> => {
+export const updateLecture = async (id: string, payload: UpdateLecturePayload): Promise<unknown> => {
     const raw = await handleRequest(api.patch<unknown>(`/lectures/${id}`, payload));
     const data = raw as Record<string, unknown>;
     if (data?.apiResponse && typeof data.apiResponse === 'object') {

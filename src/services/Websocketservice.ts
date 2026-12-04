@@ -184,15 +184,15 @@ class WebSocketService {
     this._subscribe('/user/queue/messages', cb);
   }
 
-  subscribeToRoom(roomId: number | string, cb: MessageCallback): void {
+  subscribeToRoom(roomId: string, cb: MessageCallback): void {
     this._subscribe(`/topic/room/${roomId}`, cb);
   }
 
-  unsubscribeFromRoom(roomId: number | string): void {
+  unsubscribeFromRoom(roomId: string): void {
     this.unsubscribe(`/topic/room/${roomId}`);
   }
 
-  sendToRoom(roomId: number | string, content: string): void {
+  sendToRoom(roomId: string, content: string): void {
     if (!this.client?.connected) {
       logger.warn('Cannot send message — WebSocket not connected');
       return;

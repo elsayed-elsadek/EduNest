@@ -6,10 +6,10 @@ import SendNotificationModal from './SendNotificationModal';
 
 interface MessageDetailProps {
   message             : AdminMessage | null;
-  onStatusChange      : (id: number, status: MessageStatus) => void;
-  onDelete?           : (id: number) => void;
-  onSendReply?        : (id: number, text: string) => void;
-  onSendNotification? : (id: number, title: string, content: string) => void;
+  onStatusChange      : (id: string, status: MessageStatus) => void;
+  onDelete?           : (id: string) => void;
+  onSendReply?        : (id: string, text: string) => void;
+  onSendNotification? : (id: string, title: string, content: string) => void;
   sendingReply?       : boolean;
   sendingNotif?       : boolean;
   deleting?          : boolean;

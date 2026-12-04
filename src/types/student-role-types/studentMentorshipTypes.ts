@@ -51,20 +51,20 @@ export interface MentorshipDetailsApiResponse {
 
 export interface ContentItem {
   type: string;
-  id: number;
+  id: string;
   title: string;
   createdAt: string;
   completed: boolean;
 }
 
 export interface Week {
-  weekId: number;
+  weekId: string;
   weekTitle: string;
   items: ContentItem[];
 }
 
 export interface WeekContent {
-  weekId: number;
+  weekId: string;
   weekTitle: string;
   items: ContentItem[];
 }
@@ -94,7 +94,7 @@ export interface MentorshipContentErrorResponse {
 
 // --- Lecture Types ---
 export interface Lecture {
-  id: number;
+  id: string;
   title: string;
   lectureUrl: string;
 }
@@ -132,13 +132,13 @@ export interface ProgressData {
 }
 
 export interface UpcomingItem {
-  id: number;
+  id: string;
   title: string;
   type: 'SESSION' | 'ASSIGNMENT' | 'PROJECT' | 'QUIZ';
   dueDate: string;
   mentorshipId: string;
   mentorshipTitle: string;
-  weekId: number;
+  weekId: string;
   weekTitle: string;
   points: number | null;
 }

@@ -253,7 +253,7 @@ export const EditProjectModal: React.FC<EditProjectModalProps> = ({ project, isO
 };
 
 interface DeleteProjectModalProps {
-  projectId: number | null;
+  projectId: string | null;
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;

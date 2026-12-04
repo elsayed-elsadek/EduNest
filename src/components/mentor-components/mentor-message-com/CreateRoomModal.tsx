@@ -32,7 +32,7 @@ const fetchMentorships = async (): Promise<MentorshipOption[]> => {
 const CreateRoomModal = ({ onClose, onCreated }: Props) => {
   const [roomName,    setRoomName   ] = useState('');
   const [mentorships, setMentorships] = useState<MentorshipOption[]>([]);
-  const [selectedId,  setSelectedId ] = useState<number | null>(null);
+  const [selectedId,  setSelectedId ] = useState<string | null>(null);
   const [fetchingM,   setFetchingM  ] = useState(true);
   const [loading,     setLoading    ] = useState(false);
   const [error,       setError      ] = useState<string | null>(null);
@@ -42,7 +42,7 @@ const CreateRoomModal = ({ onClose, onCreated }: Props) => {
     fetchMentorships()
       .then(list => {
         setMentorships(list);
-        if (list.length === 1) setSelectedId(list[0].id);
+        if (list.length === 1) setSelectedId(String(list[0].id));
       })
       .finally(() => setFetchingM(false));
   }, []);
@@ -112,7 +112,7 @@ const CreateRoomModal = ({ onClose, onCreated }: Props) => {
             ) : (
               <select
                 value={selectedId ?? ''}
-                onChange={(e) => setSelectedId(Number(e.target.value))}
+                onChange={(e) => setSelectedId(e.target.value)}
                 className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-[#2D9CDB] cursor-pointer"
               >
                 <option value="" disabled>Select a mentorship…</option>

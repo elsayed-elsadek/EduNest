@@ -6,7 +6,7 @@ interface QuestionCardProps {
     question: Question;
     index: number;
     onEdit: (question: Question) => void;
-    onDelete: (id: number) => void;
+    onDelete: (id: string) => void;
 }
 
 const QuestionCard: FC<QuestionCardProps> = ({ question, index, onEdit, onDelete }) => {

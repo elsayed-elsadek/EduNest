@@ -30,7 +30,7 @@ export interface Mentorship {
 }
 
 export interface Project {
-  projectSubmissionId: number | string;
+  projectSubmissionId: string;
   projectTitle:        string;
   mentorshipTitle:     string;
   status:              'SUBMITTED' | 'Approved' | 'Rejected' | 'Pending Review' | 'GRADED' | 'REJECTED';
@@ -50,12 +50,12 @@ export interface SocialMedia {
 }
 
 export interface AwardedBadge {
-  id:               number;
-  badgeId:          number;
+  id:               string;
+  badgeId:          string;
   badgeTitle:       string;
-  studentId:        number;
+  studentId:        string;
   studentFullName:  string;
-  awardedById:      number;
+  awardedById:      string;
   awardedAt:        string;
   note?:            string;
   badgePoints:      number;

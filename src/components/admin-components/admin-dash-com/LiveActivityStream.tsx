@@ -22,7 +22,7 @@ const typeMap: Record<string, ActivityType> = {
 };
 
 interface RawWsNotification {
-  id: number;
+  id: string;
   title: string;
   content: string;
   type: string;
@@ -43,8 +43,8 @@ const mapWsToEvent = (raw: RawWsNotification): ActivityEvent => ({
 const LiveActivityStream: FC<LiveActivityStreamProps> = ({ events: initialEvents }) => {
 
   const [wsEvents,    setWsEvents]    = useState<ActivityEvent[]>([]);
-  const [deletedIds,  setDeletedIds]  = useState<Set<number>>(new Set());
-  const [deletingIds, setDeletingIds] = useState<Set<number>>(new Set());
+  const [deletedIds,  setDeletedIds]  = useState<Set<string>>(new Set());
+  const [deletingIds, setDeletingIds] = useState<Set<string>>(new Set());
   const [currentPage, setCurrentPage] = useState(1);
   const [, setWsConnected] = useState(false);
   const [newCount,    setNewCount]    = useState(0);
@@ -58,7 +58,7 @@ const LiveActivityStream: FC<LiveActivityStreamProps> = ({ events: initialEvents
   }, []);
 
   const events = useMemo(() => {
-    const seen = new Set<number>();
+    const seen = new Set<string>();
     return [...wsEvents, ...initialEvents].filter(e => {
       if (deletedIds.has(e.id) || seen.has(e.id)) return false;
       seen.add(e.id);
@@ -117,7 +117,7 @@ const LiveActivityStream: FC<LiveActivityStreamProps> = ({ events: initialEvents
   const { mutate: deleteOne }                               = useAdminDeleteNotification();
   const { mutate: deleteAll, isPending: isDeletingAll }     = useAdminDeleteAllNotifications();
 
-  const handleDelete = useCallback((id: number) => {
+  const handleDelete = useCallback((id: string) => {
     setDeletingIds(prev => new Set(prev).add(id));
 
     deleteOne(id, {

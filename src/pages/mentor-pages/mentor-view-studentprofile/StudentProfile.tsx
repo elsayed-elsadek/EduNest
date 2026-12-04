@@ -118,7 +118,7 @@ const StudentProfile: FC = () => {
             submissionLink?: string; gradedAt?: string | null;
             rawScore?: number | null; finalScore?: number | null;
           }>).map((p): Project => ({
-            projectSubmissionId: p.id,
+            projectSubmissionId: String(p.id),
             projectTitle:        p.title,
             mentorshipTitle:     p.mentorship,
             status:              p.status as Project['status'],
@@ -267,7 +267,7 @@ const StudentProfile: FC = () => {
       {showBadges && student && (
         <AwardBadgesModal
           studentName={student.name}
-          studentId={Number(studentId)}
+          studentId={studentId ?? ''}
           mentorships={allMentorships.length > 0 ? allMentorships : mentorships.map(m => ({ id: m.id, name: m.name }))}
           mentorshipsLoading={allMentorshipsLoading}
           earnedBadgeIds={earnedBadgeIds}

@@ -24,8 +24,8 @@ export type BadgeCategory =
   | 'CREATIVITY'  | 'LEADERSHIP'  | 'COMMUNITY'   | 'SPECIAL_RECOGNITION';
 
 export interface BadgeDto {
-  id:           number;
-  mentorshipId: number;
+  id:           string;
+  mentorshipId: string;
   title:        string;
   category:     BadgeCategory;
   description:  string;
@@ -40,7 +40,7 @@ export interface CreateBadgeInput {
 }
 
 export interface AwardInput {
-  studentId: number;
+  studentId: string;
   note?:     string;
 }
 
@@ -55,16 +55,16 @@ export const createBadge = (mentorshipId: string | number, data: CreateBadgeInpu
     Promise<{ apiResponse: { badge: BadgeDto; message?: string } }>;
 
 // PATCH /api/v1/badges/{badgeId}
-export const updateBadge = (badgeId: number, data: Partial<CreateBadgeInput>) =>
+export const updateBadge = (badgeId: string, data: Partial<CreateBadgeInput>) =>
   handleRequest(api.patch(`api/v1/badges/${badgeId}`, data)) as
     Promise<{ apiResponse: { badge: BadgeDto; message?: string } }>;
 
 // DELETE /api/v1/badges/{badgeId}   (400 if already awarded)
-export const deleteBadge = (badgeId: number) =>
+export const deleteBadge = (badgeId: string) =>
   handleRequest(api.delete(`api/v1/badges/${badgeId}`)) as
     Promise<{ apiResponse?: { message?: string } }>;
 
 // POST /api/v1/badge-awards/{badgeId}/award
-export const awardBadge = (badgeId: number, data: AwardInput) =>
+export const awardBadge = (badgeId: string, data: AwardInput) =>
   handleRequest(api.post(`api/v1/badge-awards/${badgeId}/award`, data)) as
-    Promise<{ apiResponse: { award: { id: number; badgeTitle: string; badgePoints: number; message?: string }; message?: string } }>;
+    Promise<{ apiResponse: { award: { id: string; badgeTitle: string; badgePoints: number; message?: string }; message?: string } }>;

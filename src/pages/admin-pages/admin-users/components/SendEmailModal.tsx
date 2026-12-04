@@ -6,7 +6,7 @@ import { useAdminSendEmail } from '../../../../services/admin-role-service/Admin
 interface SendEmailModalProps {
   isOpen: boolean;
   onClose: () => void;
-  userId: number;
+  userId: string;
   userName: string;
 }
 

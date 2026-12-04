@@ -3,15 +3,15 @@ export type ContentType = 'lecture' | 'quiz' | 'assignment' | 'session' | 'proje
 export interface ContentItem {
   type: ContentType;
   title: string;
-  id?: number | string;
+  id?: string;
   isDraft?: boolean;
   /** weekId is stored so we can build a globally-unique composite key: weekId-type-id */
-  weekId?: number | string;
+  weekId?: string;
   lectureUrl?: string;
 }
 
 export interface ModuleState {
-  id: number | string | null;
+  id: string | null;
   title: string;
   items: ContentItem[];
   expanded: boolean;

@@ -35,7 +35,7 @@ describe('AssignmentSubmission upload validation', () => {
   });
 
   it('rejects invalid document and does not call submit API', async () => {
-    render(<AssignmentSubmission taskId={1} />);
+    render(<AssignmentSubmission taskId={'1'} />);
     await screen.findByRole('heading', { name: /submit assignment/i });
 
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
@@ -47,7 +47,7 @@ describe('AssignmentSubmission upload validation', () => {
   });
 
   it('accepts valid document selection', async () => {
-    render(<AssignmentSubmission taskId={1} />);
+    render(<AssignmentSubmission taskId={'1'} />);
     await screen.findByRole('heading', { name: /submit assignment/i });
 
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;

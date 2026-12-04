@@ -38,7 +38,7 @@ describe('privacy-safe mentorship reviews', () => {
 
     expect(result).toEqual({
       reviewsPage: {
-        content: [{ reviewId: 17, studentFullName: 'Morgan Student', rating: 5, feedback: 'Clear and useful.' }],
+        content: [{ reviewId: '17', studentFullName: 'Morgan Student', rating: 5, feedback: 'Clear and useful.' }],
         page: 1,
         size: 6,
         totalElements: 12,
@@ -67,11 +67,11 @@ describe('privacy-safe mentor profile reviews', () => {
         mentorships: { content: [], page: 0, size: 5, totalElements: 0, totalPages: 0 },
         reviews: {
           content: [{
-            id: 9,
+            id: '9',
             userName: 'Taylor Reviewer',
             rating: 4,
             feedBack: 'Thoughtful mentorship.',
-            mentorshipId: 21,
+            mentorshipId: '21',
             mentorshipTitle: 'Design Basics',
             createdAt: '2025-03-01T00:00:00Z',
             userEmail: 'private@example.test',
@@ -92,11 +92,11 @@ describe('privacy-safe mentor profile reviews', () => {
       signal: undefined,
     });
     expect(result.reviews).toEqual([{
-      id: 9,
+      id: '9',
       userName: 'Taylor Reviewer',
       rating: 4,
       feedBack: 'Thoughtful mentorship.',
-      mentorshipId: 21,
+      mentorshipId: '21',
       mentorshipTitle: 'Design Basics',
       createdAt: '2025-03-01T00:00:00Z',
     }]);
@@ -107,11 +107,11 @@ describe('privacy-safe mentor profile reviews', () => {
     const onPageChange = vi.fn();
     render(<ReviewsSection
       reviews={[{
-        id: 9,
+        id: '9',
         userName: 'Taylor Reviewer',
         rating: 4,
         feedBack: 'Thoughtful mentorship.',
-        mentorshipId: 21,
+        mentorshipId: '21',
         mentorshipTitle: 'Design Basics',
         createdAt: '2025-03-01T00:00:00Z',
       }]}
