@@ -8,8 +8,13 @@ const handleRequest = async <T>(req: Promise<{ data: T }>): Promise<T> => {
   try {
     return (await req).data;
   } catch (error: unknown) {
-    const err = error as { response?: { data?: unknown }; message?: string };
-    throw err.response?.data ?? err.message;
+    const err = error as { response?: { data?: unknown }; message?: string; normalized?: unknown };
+    const payload = err?.response?.data ?? err?.message ?? error;
+    // Preserve interceptor-attached normalized error for callers using parseApiError.
+    if (payload && typeof payload === 'object' && err?.normalized && !('normalized' in (payload as object))) {
+      (payload as Record<string, unknown>).normalized = err.normalized;
+    }
+    throw payload;
   }
 };
 

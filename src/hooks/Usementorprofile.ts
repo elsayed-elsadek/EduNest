@@ -10,6 +10,7 @@ import {
   updateMentorProfileImage,
 } from '../services/Mentorprofileservice';
 import { getAssetUrl } from '../config/env';
+import { parseApiError } from '../services/errors';
 
 const toUiProfile = (raw: ReturnType<typeof extractMentorProfile>): UserProfile | null => {
   if (!raw) return null;
@@ -58,7 +59,7 @@ export const useMentorProfile = () => {
         useAuthStore.setState({ userName: fullName || useAuthStore.getState().userName, userAvatar: ui.avatar ?? useAuthStore.getState().userAvatar });
       }
     } catch (err: unknown) {
-      setError((err as { message?: string })?.message ?? 'Failed to load profile');
+      setError(parseApiError(err).message || 'Failed to load profile');
     } finally {
       setLoading(false);
     }
@@ -79,7 +80,7 @@ export const useMentorProfile = () => {
       toast.success('Profile updated successfully!');
       setTimeout(() => setSuccess(null), 3000);
     } catch (err: unknown) {
-      const errorMsg = (err as { message?: string })?.message ?? 'Failed to update profile';
+      const errorMsg = parseApiError(err).message || 'Failed to update profile';
     //   setError(errorMsg);
       toast.error(errorMsg);
     } finally {
@@ -108,7 +109,12 @@ export const useMentorProfile = () => {
       toast.success('Profile image updated!');
       setTimeout(() => setSuccess(null), 3000);
     } catch (err: unknown) {
-      const errorMsg = (err as { message?: string })?.message ?? 'Failed to upload image';
+      const normalized = parseApiError(err);
+      const fieldMessage = Object.values(normalized.fields).find((v) => typeof v === 'string' && v.trim());
+      const isValidation = normalized.errorCode === 'ERR_VALIDATION' || (normalized.status === 400 && !!fieldMessage);
+      const errorMsg = isValidation
+        ? (fieldMessage ?? normalized.message ?? 'Please choose a valid image file.')
+        : "We could not update your picture. Try a smaller image.";
       setError(errorMsg);
       toast.error(errorMsg);
     } finally {
