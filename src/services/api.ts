@@ -50,6 +50,23 @@ api.interceptors.request.use(async (config) => {
   (config as InternalAxiosRequestConfig & { _authGeneration?: number })._authGeneration =
     getAuthGeneration();
 
+  // Let Axios/browser generate the multipart boundary for FormData uploads.
+  // The instance default `Content-Type: application/json` would override it and
+  // can cause the server to reject the multipart body (EF-84 / BC-04).
+  if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
+    const headers = config.headers as unknown as {
+      delete?: (name: string) => void;
+      [key: string]: unknown;
+    };
+    if (headers && typeof headers.delete === 'function') {
+      headers.delete('Content-Type');
+      headers.delete('content-type');
+    } else if (headers) {
+      delete headers['Content-Type'];
+      delete headers['content-type'];
+    }
+  }
+
   if (isPublicAuthRequest(config.url)) {
     return config;
   }
