@@ -7,6 +7,7 @@ import { Briefcase, CheckCircle, Clock, BarChart2, Search, Eye, MoreVertical, Ed
 import { type ProjectResponse } from '../../../services/projectService';
 import { EditProjectModal, DeleteProjectModal } from './components/ProjectModals';
 import GlobalLoadingOverlay from '../../../loadingApp/GlobalLoadingOverlay';
+import { parseApiError } from '../../../services/errors';
 
 const PAGE_SIZE = 10;
 
@@ -41,7 +42,7 @@ const MentorshipProjects: React.FC = () => {
       setAllProjects(res.fullDashboard?.projectResponsePageResponse?.content || []);
       setCurrentPage(0);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to load project dashboard';
+      const message = parseApiError(err).message || 'Failed to load project dashboard';
       setError(message);
     } finally {
       setLoading(false);
