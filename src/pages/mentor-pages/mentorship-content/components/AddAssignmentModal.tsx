@@ -1,12 +1,12 @@
-import { useState, type FC, useEffect } from 'react';
+﻿import { useState, type FC, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { createTask as createTaskApi, updateTask, type UpdateTaskPayload } from '../../../../services/mentorshipsContent';
 import { formatDateTimeLocal } from '../../../../utils/helpers';
 import ModalOverlay from './ModalOverlay';
-import type { ApiError } from '../../../../types/auth';
 import type { ContentType, ContentItem } from '../types';
 import logger from '../../../../utils/logger';
 import { validateUpload, getAcceptAttribute } from '../../../../utils/uploadValidation';
+import { parseApiError } from '../../../../services/errors';
 
 interface AddAssignmentModalProps {
   weekId: string | null;
@@ -21,7 +21,7 @@ const AddAssignmentModal: FC<AddAssignmentModalProps> = ({ weekId, editingItem, 
   const [deadline, setDeadline] = useState('');
   const [totalPoints, setTotalPoints] = useState(100);
   const [minPassPoints, setMinPassPoints] = useState(60);
-  const [estimatedMinutes, setEstimatedMinutes] = useState<number | undefined>(undefined);
+  const [estimatedMinutes, setEstimatedMinutes] = useState<number | ''>('');
   const [attachmentUrl, setAttachmentUrl] = useState('');
   const [attachmentFile, setAttachmentFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -34,57 +34,108 @@ const AddAssignmentModal: FC<AddAssignmentModalProps> = ({ weekId, editingItem, 
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) {
-      toast.error('Enter assignment name');
-      return;
-    }
+    const trimmedTitle = title.trim();
+    const trimmedDescription = description.trim();
+    const trimmedAttachmentUrl = attachmentUrl.trim();
+
     if (!weekId) {
       toast.error('Invalid module');
       return;
     }
+    if (!trimmedTitle) {
+      toast.error('Enter assignment name');
+      return;
+    }
+    if (trimmedTitle.length < 3 || trimmedTitle.length > 150) {
+      toast.error('Assignment name must be between 3 and 150 characters');
+      return;
+    }
+    if (!trimmedDescription) {
+      toast.error('Description is required');
+      return;
+    }
+    if (trimmedDescription.length < 10 || trimmedDescription.length > 10000) {
+      toast.error('Description must be between 10 and 10000 characters');
+      return;
+    }
+    if (!deadline) {
+      toast.error('Deadline is required');
+      return;
+    }
+    const dueAt = formatDateTimeLocal(deadline);
+    if (!dueAt || Number.isNaN(new Date(deadline).getTime())) {
+      toast.error('Deadline is invalid');
+      return;
+    }
+    if (new Date(deadline).getTime() <= Date.now()) {
+      toast.error('Deadline must be in the future');
+      return;
+    }
+    if (!Number.isFinite(totalPoints) || totalPoints < 0 || totalPoints > 1000) {
+      toast.error('Total points must be between 0 and 1000');
+      return;
+    }
+    if (!Number.isFinite(minPassPoints) || minPassPoints < 0 || minPassPoints > 1000) {
+      toast.error('Minimum pass points must be between 0 and 1000');
+      return;
+    }
+    if (minPassPoints > totalPoints) {
+      toast.error('Minimum pass points must be less than or equal to total points');
+      return;
+    }
+    const minutes = typeof estimatedMinutes === 'number' ? estimatedMinutes : Number(estimatedMinutes);
+    if (!Number.isFinite(minutes) || minutes < 1 || minutes > 100000) {
+      toast.error('Estimated minutes must be between 1 and 100000');
+      return;
+    }
+    if (attachmentFile) {
+      const validation = validateUpload(attachmentFile, 'task-attachment');
+      if (!validation.valid) {
+        toast.error(validation.error ?? 'Invalid file.');
+        return;
+      }
+    }
+
     setSubmitting(true);
     try {
       if (editingItem && editingItem.id) {
         // Update mode
         const payload: UpdateTaskPayload = {
-          title: title.trim(),
-          description: description.trim() || undefined,
-          points: totalPoints || 0,
-          passPoints: minPassPoints || 0,
-          estimatedMinutes,
-          dueAt: deadline ? formatDateTimeLocal(deadline) : undefined,
-          attachmentUrl: attachmentUrl.trim() || undefined,
+          title: trimmedTitle,
+          description: trimmedDescription,
+          points: totalPoints,
+          passPoints: minPassPoints,
+          estimatedMinutes: minutes,
+          dueAt,
+          attachmentUrl: trimmedAttachmentUrl || undefined,
         };
-        await updateTask(String(editingItem.id), payload);
+        await updateTask(String(editingItem.id), payload, attachmentFile || undefined);
         toast.success('Assignment updated successfully');
-        onSuccess({ type: 'assignment', title: title.trim(), isDraft: true, id: editingItem.id });
+        onSuccess({ type: 'assignment', title: trimmedTitle, isDraft: true, id: editingItem.id });
       } else {
-        // Create mode - pass file if selected
-        if (attachmentFile) {
-          const validation = validateUpload(attachmentFile, 'task-attachment');
-          if (!validation.valid) {
-            toast.error(validation.error ?? 'Invalid file.');
-            return;
-          }
-        }
-        await createTaskApi({
-          title: title.trim(),
+        const created = await createTaskApi({
+          title: trimmedTitle,
           weekId,
-          description: description.trim() || undefined,
-          points: totalPoints || 0,
-          passPoints: minPassPoints || 0,
-          estimatedMinutes,
-          dueAt: deadline ? formatDateTimeLocal(deadline) : undefined,
-          attachmentUrl: attachmentUrl.trim() || undefined,
+          description: trimmedDescription,
+          points: totalPoints,
+          passPoints: minPassPoints,
+          estimatedMinutes: minutes,
+          dueAt,
+          attachmentUrl: trimmedAttachmentUrl || undefined,
           status: 'DRAFT',
         }, attachmentFile || undefined);
+
+        const createdId = created?.id ? String(created.id) : '';
+        if (!createdId) {
+          throw new Error('Assignment was created but the response did not include an ID.');
+        }
+
         toast.success('Assignment created successfully');
-        onSuccess({ type: 'assignment', title: title.trim(), isDraft: true });
+        onSuccess({ type: 'assignment', title: created.title || trimmedTitle, isDraft: true, id: createdId }, createdId);
       }
     } catch (err) {
       logger.error('Assignment save error', err);
-      const serverError = (err as ApiError).errorMessages?.error || (err instanceof Error ? err.message : undefined);
-      toast.error(serverError || 'Failed to save assignment');
+      toast.error(parseApiError(err).message || 'Failed to save assignment');
     } finally {
       setSubmitting(false);
     }
@@ -99,77 +150,84 @@ const AddAssignmentModal: FC<AddAssignmentModalProps> = ({ weekId, editingItem, 
       </p>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-xs font-semibold text-gray-500 mb-1">* ASSIGNMENT NAME</label>
-          <input
+          <label htmlFor="assignment-title" className="block text-xs font-semibold text-gray-500 mb-1">* ASSIGNMENT NAME</label>
+          <input id="assignment-title"
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-[var(--primary-from)]"
             placeholder="Enter assignment name....."
-            maxLength={50}
+            maxLength={150}
             required
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-gray-500 mb-1">ADD DESCRIPTION</label>
-          <textarea
+          <label htmlFor="assignment-description" className="block text-xs font-semibold text-gray-500 mb-1">* ADD DESCRIPTION</label>
+          <textarea id="assignment-description"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={3}
             className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-[var(--primary-from)]"
-           maxLength={2000}
+            maxLength={10000}
             placeholder="Enter assignment description......."
+            required
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-gray-500 mb-1">DEADLINE</label>
-          <input
+          <label htmlFor="assignment-deadline" className="block text-xs font-semibold text-gray-500 mb-1">* DEADLINE</label>
+          <input id="assignment-deadline"
             type="datetime-local"
             value={deadline}
             onChange={(e) => setDeadline(e.target.value)}
             className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-[var(--primary-from)]"
+            required
           />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-semibold text-gray-500 mb-1">TOTAL POINTS</label>
-            <input
+            <label htmlFor="assignment-total-points" className="block text-xs font-semibold text-gray-500 mb-1">* TOTAL POINTS</label>
+            <input id="assignment-total-points"
               type="number"
               min={0}
+              max={1000}
               value={totalPoints}
               onChange={(e) => setTotalPoints(Number(e.target.value) || 0)}
               className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-[var(--primary-from)]"
               placeholder="Set total points"
+              required
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-gray-500 mb-1">MINIMUM PASS POINTS</label>
-            <input
+            <label htmlFor="assignment-pass-points" className="block text-xs font-semibold text-gray-500 mb-1">* MINIMUM PASS POINTS</label>
+            <input id="assignment-pass-points"
               type="number"
               min={0}
+              max={1000}
               value={minPassPoints}
               onChange={(e) => setMinPassPoints(Number(e.target.value) || 0)}
               className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-[var(--primary-from)]"
               placeholder="Set pass points"
+              required
             />
           </div>
         </div>
         <div>
-          <label className="block text-xs font-semibold text-gray-500 mb-1">ESTIMATED MINUTES (optional)</label>
-          <input
+          <label htmlFor="assignment-minutes" className="block text-xs font-semibold text-gray-500 mb-1">* ESTIMATED MINUTES</label>
+          <input id="assignment-minutes"
             type="number"
-            min={0}
-            value={estimatedMinutes ?? ''}
-            onChange={(e) => setEstimatedMinutes(e.target.value ? Number(e.target.value) : undefined)}
+            min={1}
+            max={100000}
+            value={estimatedMinutes}
+            onChange={(e) => setEstimatedMinutes(e.target.value ? Number(e.target.value) : '')}
             className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-[var(--primary-from)]"
             placeholder="e.g. 120"
+            required
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-gray-500 mb-1">ATTACHMENT (optional)</label>
+          <label htmlFor="assignment-attachment-url" className="block text-xs font-semibold text-gray-500 mb-1">ATTACHMENT (optional)</label>
           <div className="space-y-2">
-            {/* URL Input */}
-            <input
+            <input id="assignment-attachment-url"
               type="url"
               value={attachmentUrl}
               onChange={(e) => {
@@ -179,13 +237,11 @@ const AddAssignmentModal: FC<AddAssignmentModalProps> = ({ weekId, editingItem, 
               className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-[var(--primary-from)]"
               placeholder="Link to file (e.g., Google Drive)"
             />
-            {/* OR separator */}
             <div className="flex items-center gap-2">
               <div className="flex-1 h-px bg-gray-200"></div>
               <span className="text-xs text-gray-400">OR</span>
               <div className="flex-1 h-px bg-gray-200"></div>
             </div>
-            {/* File Upload */}
             <div className="flex items-center gap-2">
               <label className="flex-1 cursor-pointer">
                 <input
@@ -233,7 +289,7 @@ const AddAssignmentModal: FC<AddAssignmentModalProps> = ({ weekId, editingItem, 
             onClick={onClose}
             className="flex-1 py-2.5 rounded-xl border border-gray-200 bg-white text-gray-700 font-medium hover:bg-gray-50"
           >
-            {isEditing ? 'Cancel' : 'Cancel'}
+            Cancel
           </button>
           <button
             type="submit"
@@ -249,4 +305,3 @@ const AddAssignmentModal: FC<AddAssignmentModalProps> = ({ weekId, editingItem, 
 };
 
 export default AddAssignmentModal;
-
