@@ -3,6 +3,7 @@ import { X, CheckCircle, Clock, Loader2, Award } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { updateMentorshipStatus } from '../../../../services/mentorshipsContent/mentorship';
 import type { MentorshipStatus } from '../../../../services/mentorshipsContent/mentorship';
+import { parseApiError } from '../../../../services/errors';
 
 interface StatusChangeModalProps {
     isOpen: boolean;
@@ -45,20 +46,17 @@ const StatusChangeModal: React.FC<StatusChangeModalProps> = ({
 
         setIsUpdating(true);
         try {
-            await updateMentorshipStatus(mentorshipId, selectedStatus);
-            toast.success(`Mentorship status updated to ${selectedStatus}`);
+            const response = await updateMentorshipStatus(mentorshipId, selectedStatus);
+            const apiStatusMessage =
+                response?.apiResponse && typeof response.apiResponse.status === 'string'
+                    ? response.apiResponse.status.trim()
+                    : '';
+            toast.success(apiStatusMessage || `Mentorship status updated to ${selectedStatus}`);
             onStatusChange(selectedStatus);
             onClose();
         } catch (error: unknown) {
-            let errorMsg = 'Failed to update mentorship status';
-            if (error && typeof error === 'object') {
-                const errObj = error as Record<string, unknown>;
-                const errorMessages = errObj.errorMessages as Record<string, unknown> | undefined;
-                if (errorMessages?.error) {
-                    errorMsg = String(errorMessages.error);
-                }
-            }
-            toast.error(errorMsg);
+            const parsed = parseApiError(error);
+            toast.error(parsed.message || 'Failed to update mentorship status');
         } finally {
             setIsUpdating(false);
         }

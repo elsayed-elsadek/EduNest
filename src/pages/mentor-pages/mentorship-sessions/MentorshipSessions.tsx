@@ -13,6 +13,7 @@ import toast from 'react-hot-toast';
 import Pagination from '../../../components/mentor-components/mentor-dash-com/Pagination/Pagination';
 import GlobalLoadingOverlay from '../../../loadingApp/GlobalLoadingOverlay';
 import logger from '../../../utils/logger';
+import { parseApiError } from '../../../services/errors';
 
 const MentorshipSessions: FC = () => {
     const { id: mentorshipId } = useParams<{ id: string }>();
@@ -71,27 +72,15 @@ const MentorshipSessions: FC = () => {
         try {
             setActionLoading(true);
             const info = await startLiveSession(sessionId);
+            // Only enter the live/prejoin state after the backend confirms start.
             setActiveSession(info);
             setIsPrejoining(true);
-        }  catch (err: unknown) {
-    let message = 'Failed to start session';
-    
-    if (err instanceof Error) {
-        message = err.message;
-    } else if (typeof err === 'object' && err !== null) {
-            const error = err as {
-            message?: string;
-            errorMessages?: {
-                error?: string;
-            };
-        };
-        
-        message = error.errorMessages?.error || error.message || message;
-    }
-    
-    toast.error(message);
-    setError(message);
-}finally {
+        } catch (err: unknown) {
+            const parsed = parseApiError(err);
+            const message = parsed.message || 'Failed to start session';
+            toast.error(message);
+            setError(message);
+        } finally {
             setActionLoading(false);
         }
     };
@@ -134,7 +123,13 @@ const MentorshipSessions: FC = () => {
     };
 
     const formatDateTime = (dateString: string) => {
-        const date = new Date(dateString);
+        // Backend LocalDateTime may arrive as "YYYY-MM-DDTHH:mm:ss" or "YYYY-MM-DD HH:mm:ss" (no timezone).
+        // Parse as local wall-clock value; do not add timezone offsets.
+        const normalized = typeof dateString === 'string' ? dateString.trim().replace(' ', 'T') : '';
+        const date = new Date(normalized);
+        if (Number.isNaN(date.getTime())) {
+            return { date: dateString || '-', time: '-' };
+        }
         return {
             date: date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }),
             time: date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })

@@ -10,6 +10,7 @@ const apiMock = vi.hoisted(() => ({
 vi.mock('../api', () => ({ default: apiMock }));
 
 import {
+  createLiveSession,
   endLiveSession,
   joinLiveSession as joinMentorLiveSession,
   startLiveSession,
@@ -108,5 +109,24 @@ describe('BC-08 Batch 4 - live session dynamic key extraction', () => {
     apiMock.get.mockRejectedValue(error);
 
     await expect(joinStudentLiveSession('42')).rejects.toBe(error);
+  });
+
+  it('serializes create scheduledAt as local datetime without timezone/offset shift', async () => {
+    apiMock.post.mockResolvedValue({
+      data: { apiResponse: { 'Session created successfully': { sessionId: 's1', sessionTitle: 'T', sessionStartDate: '2026-12-08T12:00:00' } } },
+    });
+
+    await createLiveSession({
+      weekId: 'w1',
+      title: 'Local Session',
+      date: '2026-12-08',
+      time: { hour: 12, minute: 0, second: 0, nano: 0 },
+    });
+
+    expect(apiMock.post).toHaveBeenCalledWith('api/v1/liveSession/create', {
+      title: 'Local Session',
+      scheduledAt: '2026-12-08T12:00:00',
+      weekId: 'w1',
+    });
   });
 });
