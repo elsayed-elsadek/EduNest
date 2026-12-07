@@ -1,24 +1,62 @@
-import api from '../api';
+﻿import api from '../api';
 import { getOptionalApiResponseKey, getRequiredApiResponseKey } from '../apiResponseKeys';
 import { handleRequest } from './utils';
+
+export type QuizStatus = 'DRAFT' | 'PUBLISHED' | 'CLOSED';
+
+export interface QuizResponseDTO {
+    id: string;
+    title: string;
+    description: string;
+    durationMinutes: number;
+    status: QuizStatus;
+    closeAt?: string | null;
+    submissions?: number;
+    averageScore?: number;
+    totalPoints?: number;
+}
 
 export interface CreateQuizPayload {
     weekId: string;
     title: string;
     description?: string;
     durationMinutes: number;
+    closeAt?: string;
     status?: 'DRAFT' | 'PUBLISHED';
 }
 
-export const createQuiz = async (payload: CreateQuizPayload): Promise<unknown> => {
-    const body = { ...payload, status: payload.status ?? 'DRAFT' };
-    const raw = await handleRequest(api.post<unknown>('api/v1/quiz', body));
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function extractQuizDetails(raw: unknown, context: string): QuizResponseDTO {
     const data = raw as Record<string, unknown>;
-    if (data?.apiResponse && typeof data.apiResponse === 'object') {
-        const res = (data.apiResponse as Record<string, unknown>).quiz ?? data.apiResponse;
-        return res;
+    const apiResponse = data?.apiResponse;
+    if (!isRecord(apiResponse)) {
+        throw new Error(`Expected ${context} apiResponse to be an object.`);
     }
-    return raw;
+    const quiz = getRequiredApiResponseKey<QuizResponseDTO>(apiResponse, 'Quiz Details', context);
+    if (!isRecord(quiz)) {
+        throw new Error(`Expected "Quiz Details" in ${context} to be an object.`);
+    }
+    const id = quiz.id;
+    if (typeof id !== 'string' || !id.trim()) {
+        throw new Error(`Missing or invalid quiz ID in ${context}.`);
+    }
+    return { ...quiz, id: id.trim() };
+}
+
+export const createQuiz = async (payload: CreateQuizPayload): Promise<QuizResponseDTO> => {
+    const body: CreateQuizPayload = {
+        weekId: payload.weekId,
+        title: payload.title,
+        description: payload.description,
+        durationMinutes: payload.durationMinutes,
+        ...(payload.closeAt ? { closeAt: payload.closeAt } : {}),
+        status: payload.status ?? 'DRAFT',
+    };
+    const raw = await handleRequest(api.post<unknown>('api/v1/quiz', body));
+    return extractQuizDetails(raw, 'create quiz apiResponse');
 };
 
 /** Delete a quiz by its ID */
@@ -31,17 +69,13 @@ export interface UpdateQuizPayload {
     title?: string;
     description?: string;
     durationMinutes?: number;
+    closeAt?: string;
     status?: 'DRAFT' | 'PUBLISHED';
 }
 
-export const updateQuiz = async (id: string, payload: UpdateQuizPayload): Promise<unknown> => {
+export const updateQuiz = async (id: string, payload: UpdateQuizPayload): Promise<QuizResponseDTO> => {
     const raw = await handleRequest(api.patch<unknown>(`api/v1/quiz/${id}`, payload));
-    const data = raw as Record<string, unknown>;
-    if (data?.apiResponse && typeof data.apiResponse === 'object') {
-        const res = (data.apiResponse as Record<string, unknown>).quiz ?? data.apiResponse;
-        return res;
-    }
-    return raw;
+    return extractQuizDetails(raw, 'update quiz apiResponse');
 };
 
 export interface QuizDetails {
@@ -52,6 +86,8 @@ export interface QuizDetails {
     status: 'DRAFT' | 'PUBLISHED' | 'CLOSED';
     submissions: number;
     averageScore: number;
+    closeAt?: string | null;
+    totalPoints?: number;
 }
 
 export const getQuizDetails = async (id: string): Promise<QuizDetails> => {
@@ -69,7 +105,6 @@ export const getQuizDetails = async (id: string): Promise<QuizDetails> => {
     }
     throw new Error('Invalid response structure');
 };
-
 // --- New Endpoints ---
 
 export interface QuizOverviewDtoPageResponse {
@@ -248,3 +283,4 @@ export const updateQuestion = async (questionId: string, payload: UpdateQuestion
 export const deleteQuestion = async (quizId: string, questionId: string): Promise<void> => {
     await handleRequest(api.delete<unknown>(`api/v1/question/${quizId}/${questionId}`));
 };
+
