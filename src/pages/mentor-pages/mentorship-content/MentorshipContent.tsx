@@ -74,6 +74,8 @@ const MentorshipContent: FC = () => {
     name: string;
     moduleIdx?: number;
     itemIdx?: number;
+    itemId?: string;
+    itemType?: ContentType;
   } | null>(null);
 
   // ط¯ط§ظ„ط© ط¯ظٹظ†ط§ظ…ظٹظƒظٹط© ط°ظƒظٹط© ظ„ط§ط³طھط®ط±ط§ط¬ ط±ط³ط§ظ„ط© ط§ظ„ط®ط·ط£ ظ…ظ† ط§ظ„ط³ظٹط±ظپط± ظ…ظ‡ظ…ط§ ظƒط§ظ† ط´ظƒظ„ ط§ظ„ظ€ Response
@@ -218,6 +220,8 @@ const MentorshipContent: FC = () => {
       name: item.title,
       moduleIdx,
       itemIdx,
+      itemId: item.id ? String(item.id) : undefined,
+      itemType: item.type,
     });
     setShowDeleteConfirm(true);
   };
@@ -229,20 +233,22 @@ const MentorshipContent: FC = () => {
       if (deleteTarget.type === 'item') {
         const moduleIdx = deleteTarget.moduleIdx!;
         const itemIdx = deleteTarget.itemIdx!;
-        const item = modules[moduleIdx]?.items[itemIdx];
+        const currentItem = modules[moduleIdx]?.items[itemIdx];
+        const itemId = deleteTarget.itemId ?? (currentItem?.id ? String(currentItem.id) : '');
+        const itemType = deleteTarget.itemType ?? currentItem?.type;
+        const itemTitle = deleteTarget.name || currentItem?.title || 'Unknown';
 
-        if (!item || !item.id) {
-          toast.error(`Invalid item: ${item?.title ?? 'Unknown'}`);
+        if (!itemType) {
+          toast.error(`Invalid item: ${itemTitle}`);
           return;
         }
 
-        const itemId = String(item.id ?? '');
         if (!itemId) {
-          toast.error('Invalid item ID');
+          toast.error(`Invalid item: ${itemTitle}`);
           return;
         }
 
-        switch (item.type) {
+        switch (itemType) {
           case 'lecture': await deleteLecture(itemId); break;
           case 'quiz': await deleteQuiz(itemId); break;
           case 'assignment': await deleteTask(itemId); break;
@@ -255,12 +261,15 @@ const MentorshipContent: FC = () => {
           if (next[moduleIdx]) {
             next[moduleIdx] = {
               ...next[moduleIdx],
-              items: next[moduleIdx].items.filter((_, idx) => idx !== itemIdx),
+              items: next[moduleIdx].items.filter((it, idx) => {
+                if (itemId && it.id) return !(String(it.id) === itemId && it.type === itemType);
+                return idx !== itemIdx;
+              }),
             };
           }
           return next;
         });
-        toast.success(`"${item.title}" deleted successfully`);
+        toast.success(`"${itemTitle}" deleted successfully`);
       } else if (deleteTarget.type === 'module') {
         const module = modules[deleteTarget.moduleIdx!];
         if (!module || typeof module.id !== 'string') {
