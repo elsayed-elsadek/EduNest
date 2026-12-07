@@ -684,7 +684,7 @@ const MentorshipContent: FC = () => {
            weekId={modules[moduleIndexForModal]?.id ? String(modules[moduleIndexForModal].id) : null}
           editingItem={editingItem}
           onClose={closeModal}
-          onSuccess={(title, id) => handleModalSuccess(title, id, 'lecture')}
+          onSuccess={(title, id, lectureUrl) => handleModalSuccess(title, id, 'lecture', lectureUrl)}
         />
       )}
       {modal === 'quiz' && (
