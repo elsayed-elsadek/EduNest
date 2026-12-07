@@ -140,9 +140,8 @@ export const useLogin = () => {
       const normalized = startCooldownFromError(error, cooldown.start);
       if (normalized.status === 429 && normalized.retryAfterSeconds !== undefined) {
         setCooldownErrorCode(normalized.errorCode);
-        setAuthError(getCooldownMessage(normalized, normalized.retryAfterSeconds));
-      } else if (normalized.errorCode === 'ERR_INVALID_CREDENTIALS') {
-        setAuthError('Invalid email or password.');
+        // Prefer backend API message; keep local cooldown text as fallback only.
+        setAuthError(normalized.message || getCooldownMessage(normalized, normalized.retryAfterSeconds));
       } else if (normalized.errorCode === 'ERR_VALIDATION') {
         const emailError = normalized.fields.email;
         const passwordError = normalized.fields.password;
@@ -152,11 +151,10 @@ export const useLogin = () => {
             ...(emailError ? { email: emailError } : {}),
             ...(passwordError ? { password: passwordError } : {}),
           }));
-          setAuthError('');
-        } else {
-          setAuthError(normalized.message || 'Please check your details.');
         }
+        setAuthError(normalized.message || 'Please check your details.');
       } else {
+        // Use backend/API message for all API-returned errors.
         setAuthError(normalized.message || 'Something went wrong. Please try again.');
       }
       logger.error("Login failed", error);

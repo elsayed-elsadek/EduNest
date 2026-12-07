@@ -83,7 +83,7 @@ export interface QuizDetails {
     title: string;
     durationMinutes: number;
     description: string;
-    status: 'DRAFT' | 'PUBLISHED' | 'CLOSED';
+    status: QuizStatus;
     submissions: number;
     averageScore: number;
     closeAt?: string | null;
@@ -118,7 +118,7 @@ export interface QuizOverviewDtoPageResponse {
 export interface QuizOverviewContent {
     id: string;
     title: string;
-    status: 'DRAFT' | 'PUBLISHED';
+    status: QuizStatus;
     submissions: number;
     averageScore: number;
 }
@@ -148,7 +148,7 @@ export const getMentorshipQuizzesOverview = async (mentorshipId: string, page: n
 
 export interface QuizStatistics {
     quizTitle: string;
-    status: 'DRAFT' | 'PUBLISHED';
+    status: QuizStatus;
     totalStudents: number;
     totalSubmissions: number;
     averageScore: number;

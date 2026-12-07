@@ -9,7 +9,7 @@ const apiMock = vi.hoisted(() => ({
 
 vi.mock('../api', () => ({ default: apiMock }));
 
-import { createQuiz, updateQuiz, getQuizDetails } from '../mentorshipsContent/quiz';
+import { createQuiz, updateQuiz, getQuizDetails, getMentorshipQuizzesOverview, getQuizOverview } from '../mentorshipsContent/quiz';
 
 const quizDetails = {
   id: '11111111-1111-1111-1111-111111111111',
@@ -89,6 +89,21 @@ describe('quiz service contract (Q1)', () => {
     expect(result.status).toBe('PUBLISHED');
   });
 
+  it('forwards ISO local closeAt unchanged with PUBLISHED status in same PATCH request', async () => {
+    const closeAt = '2099-12-10T10:30:00';
+    const published = { ...quizDetails, status: 'PUBLISHED' as const, closeAt };
+    apiMock.patch.mockResolvedValue({ data: { apiResponse: { message: 'Quiz updated successfully', 'Quiz Details': published } } });
+
+    const result = await updateQuiz('33333333-3333-3333-3333-333333333333', { status: 'PUBLISHED', closeAt });
+
+    expect(apiMock.patch).toHaveBeenCalledTimes(1);
+    expect(apiMock.patch).toHaveBeenCalledWith('api/v1/quiz/33333333-3333-3333-3333-333333333333', {
+      status: 'PUBLISHED',
+      closeAt,
+    });
+    expect(result.closeAt).toBe(closeAt);
+  });
+
   it('preserves real UUID id and throws on missing/malformed id', async () => {
     apiMock.post.mockResolvedValueOnce({ data: { apiResponse: { 'Quiz Details': { ...quizDetails, id: '  abc-uuid  ' } } } });
     await expect(createQuiz({ weekId: 'w', title: 't', description: 'd', durationMinutes: 1 })).resolves.toMatchObject({ id: 'abc-uuid' });
@@ -114,5 +129,36 @@ describe('quiz service contract (Q1)', () => {
 
     apiMock.get.mockResolvedValueOnce({ data: { apiResponse: { ...quizDetails } } });
     await expect(getQuizDetails('2')).resolves.toEqual(quizDetails);
+  });
+
+  it('accepts CLOSED status in overview and statistics responses (contract typing/alignment)', async () => {
+    apiMock.get.mockResolvedValueOnce({
+      data: {
+        apiResponse: {
+          'Mentorship Details': {
+            quizDashboardDTO: { totalQuizzes: 1, publishedCount: 0, draftCount: 0, averageScore: 0 },
+            quizOverviewDtoPageResponse: {
+              content: [{ id: 'q-closed', title: 'Closed Quiz', status: 'CLOSED', submissions: 2, averageScore: 80 }],
+              page: 0, size: 6, totalElements: 1, totalPages: 1,
+            },
+          },
+        },
+      },
+    });
+    const overview = await getMentorshipQuizzesOverview('m1', 0, 6);
+    expect(overview.quizOverviewDtoPageResponse.content[0].status).toBe('CLOSED');
+
+    apiMock.get.mockResolvedValueOnce({
+      data: {
+        apiResponse: {
+          'Quiz Details': {
+            quizStatistics: { quizTitle: 'Closed Quiz', status: 'CLOSED', totalStudents: 1, totalSubmissions: 1, averageScore: 80, totalQuestions: 2, totalPoints: 10 },
+            submissions: [],
+          },
+        },
+      },
+    });
+    const stats = await getQuizOverview('q-closed', 0, 6);
+    expect(stats.quizStatistics.status).toBe('CLOSED');
   });
 });
