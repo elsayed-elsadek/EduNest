@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { FileText, CheckCircle, Clock, XCircle, Search, Filter, HelpCircle, Plus, ArrowLeft, Edit2 } from 'lucide-react';
+import { FileText, CheckCircle, Clock, XCircle, Search, Filter, HelpCircle, Plus, ArrowLeft, Edit2, Send } from 'lucide-react';
 
 import DashLayout from '../../../components/layout/Dash-layout';
 import type { QuizOverviewResponse, Submission } from '../../../services/mentorshipsContent/quiz';
@@ -9,6 +9,7 @@ import { getQuizOverview } from '../../../services/mentorshipsContent/quiz';
 import { useAuthStore } from '../../../store/authStore';
 import toast from 'react-hot-toast';
 import EditQuizModal from './components/EditQuizModal';
+import PublishQuizModal from './components/PublishQuizModal';
 import GlobalLoadingOverlay from '../../../loadingApp/GlobalLoadingOverlay';
 
 const QuizDetail: FC = () => {
@@ -22,6 +23,7 @@ const QuizDetail: FC = () => {
 
     // Edit modal
     const [editQuizId, setEditQuizId] = useState<string | null>(null);
+    const [publishQuiz, setPublishQuiz] = useState<{ id: string; title: string } | null>(null);
     const [refreshTrigger, setRefreshTrigger] = useState(0);
 
     const [searchQuery, setSearchQuery] = useState('');
@@ -84,6 +86,11 @@ const QuizDetail: FC = () => {
         setEditQuizId(String(quizId));
     };
 
+    const openPublish = () => {
+        if (!quizId || !stats || stats.status !== 'DRAFT') return;
+        setPublishQuiz({ id: String(quizId), title: stats.quizTitle || 'Quiz' });
+    };
+
     const filteredSubmissions = submissions.filter((sub: Submission) => {
         const matchesSearch = sub.studentName.toLowerCase().includes(searchQuery.toLowerCase());
         const matchesFilter = filterStatus === 'all' || sub.status === filterStatus;
@@ -127,14 +134,20 @@ const QuizDetail: FC = () => {
 
                         {/* Status and Badges */}
                         <div className="flex flex-wrap items-center gap-3 pt-1">
-                            <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium ${
-                                stats?.status === 'PUBLISHED'
-                                    ? 'bg-green-100 text-green-700'
-                                    : 'bg-gray-100 text-gray-600'
-                            }`}>
-                                {stats?.status === 'PUBLISHED' ? <CheckCircle size={14} /> : <Clock size={14} />}
-                                {stats?.status === 'PUBLISHED' ? 'Published' : 'Draft'}
-                            </span>
+                            {(() => {
+                                const statusMeta = stats?.status === 'PUBLISHED'
+                                    ? { label: 'Published', className: 'bg-green-100 text-green-700', Icon: CheckCircle }
+                                    : stats?.status === 'CLOSED'
+                                        ? { label: 'Closed', className: 'bg-red-100 text-red-700', Icon: XCircle }
+                                        : { label: 'Draft', className: 'bg-gray-100 text-gray-600', Icon: Clock };
+                                const StatusIcon = statusMeta.Icon;
+                                return (
+                                    <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium ${statusMeta.className}`}>
+                                        <StatusIcon size={14} />
+                                        {statusMeta.label}
+                                    </span>
+                                );
+                            })()}
                             
                             <span className="flex items-center gap-1.5 text-orange-500 bg-orange-50 px-2.5 py-1 rounded-lg text-sm font-medium">
                                 <FileText size={16} />
@@ -158,6 +171,16 @@ const QuizDetail: FC = () => {
                             <Edit2 size={18} />
                             Edit
                         </button>
+                        {stats?.status === 'DRAFT' && (
+                            <button
+                                onClick={openPublish}
+                                className="flex items-center justify-center gap-2 flex-1 sm:flex-none px-4 py-2.5 bg-white text-green-700 border border-green-200 rounded-xl font-medium hover:bg-green-50 transition-colors shadow-sm"
+                                title="Publish Quiz"
+                            >
+                                <Send size={18} />
+                                Publish
+                            </button>
+                        )}
 
                         <button
                             onClick={() => navigate(`/mentor/mentorships/${mentorshipId}/quizzes/${quizId}/questions`)}
@@ -294,6 +317,14 @@ const QuizDetail: FC = () => {
                 isOpen={!!editQuizId}
                 onClose={() => setEditQuizId(null)}
                 quizId={editQuizId}
+                onSuccess={triggerRefresh}
+            />
+
+            <PublishQuizModal
+                isOpen={!!publishQuiz}
+                quizId={publishQuiz?.id ?? null}
+                quizTitle={publishQuiz?.title ?? ''}
+                onClose={() => setPublishQuiz(null)}
                 onSuccess={triggerRefresh}
             />
         </DashLayout>

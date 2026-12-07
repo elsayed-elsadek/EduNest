@@ -33,15 +33,42 @@ function toScheduledAt(date: string, time: LiveSessionTime | string): string {
 /**
  * دالة إنشاء جلسة بث مباشر
  */
-export const createLiveSession = async (payload: CreateLiveSessionPayload): Promise<unknown> => {
+export interface LiveSessionDetails {
+    sessionId: string;
+    sessionTitle: string;
+    sessionStartDate: string;
+    sessionStatus?: string;
+    meetingUrl?: string;
+}
+
+export const createLiveSession = async (payload: CreateLiveSessionPayload): Promise<LiveSessionDetails> => {
     const body = {
         title: payload.title,
         scheduledAt: toScheduledAt(payload.date, payload.time),
         weekId: payload.weekId,
     };
 
-    const raw = await handleRequest(api.post<unknown>('api/v1/liveSession/create', body));
-    return raw;
+    const raw = await handleRequest(api.post<SessionActionResponse>('api/v1/liveSession/create', body));
+    const data = raw as SessionActionResponse;
+    if (data?.apiResponse && typeof data.apiResponse === 'object') {
+        // Backend uses message key "Session created successfully" with SessionResponseDto value.
+        const value = (data.apiResponse as Record<string, unknown>)['Session created successfully']
+            ?? (data.apiResponse as Record<string, unknown>).session
+            ?? data.apiResponse;
+        return value as LiveSessionDetails;
+    }
+    return raw as unknown as LiveSessionDetails;
+};
+
+/** Get a live session by ID (used for edit prefill). */
+export const getLiveSessionById = async (sessionId: string): Promise<LiveSessionDetails> => {
+    const raw = await handleRequest(api.get<SessionActionResponse>(`api/v1/liveSession/${sessionId}`));
+    const data = raw as SessionActionResponse;
+    return getRequiredApiResponseKey<LiveSessionDetails>(
+        data.apiResponse,
+        'Session fetched successfully',
+        'live session details apiResponse',
+    );
 };
 
 /** Delete a live session by its ID */

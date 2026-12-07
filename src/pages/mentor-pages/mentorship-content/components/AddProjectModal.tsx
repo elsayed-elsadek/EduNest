@@ -1,12 +1,12 @@
-import { useState, type FC, useEffect } from 'react';
+﻿import { useState, type FC, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { createProject, updateProject, type UpdateProjectPayload } from '../../../../services/mentorshipsContent';
 import { formatDateTimeLocal } from '../../../../utils/helpers';
 import ModalOverlay from './ModalOverlay';
-import type { ApiError } from '../../../../types/auth';
 import type { ContentItem } from '../types';
 import logger from '../../../../utils/logger';
 import { validateUpload, getAcceptAttribute } from '../../../../utils/uploadValidation';
+import { parseApiError } from '../../../../services/errors';
 
 interface AddProjectModalProps {
   weekId: string | null;
@@ -34,52 +34,86 @@ const AddProjectModal: FC<AddProjectModalProps> = ({ weekId, editingItem, onClos
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!weekId || !title.trim() || !goal.trim() || !brief.trim() || !startAt || !endAt) {
+    const trimmedTitle = title.trim();
+    const trimmedGoal = goal.trim();
+    const trimmedBrief = brief.trim();
+    const trimmedDescriptionUrl = descriptionUrl.trim();
+
+    if (!weekId || !trimmedTitle || !trimmedGoal || !trimmedBrief || !startAt || !endAt) {
       toast.error('Please fill required fields');
       return;
     }
+    if (trimmedTitle.length < 3 || trimmedTitle.length > 150) {
+      toast.error('Project name must be between 3 and 150 characters');
+      return;
+    }
+    if (trimmedGoal.length < 5 || trimmedGoal.length > 255) {
+      toast.error('Project goal must be between 5 and 255 characters');
+      return;
+    }
+    if (trimmedBrief.length < 10 || trimmedBrief.length > 10000) {
+      toast.error('Project brief must be between 10 and 10000 characters');
+      return;
+    }
+    if (!Number.isFinite(points) || points < 1 || points > 1000) {
+      toast.error('Total points must be between 1 and 1000');
+      return;
+    }
+    const formattedStartAt = formatDateTimeLocal(startAt);
+    const formattedEndAt = formatDateTimeLocal(endAt);
+    if (new Date(endAt).getTime() < new Date(startAt).getTime()) {
+      toast.error('End date must be after start date');
+      return;
+    }
+    if (attachmentFile) {
+      const validation = validateUpload(attachmentFile, 'project-attachment');
+      if (!validation.valid) {
+        toast.error(validation.error ?? 'Invalid file.');
+        return;
+      }
+    }
+
     setSubmitting(true);
     try {
-      if (attachmentFile) {
-        const validation = validateUpload(attachmentFile, 'project-attachment');
-        if (!validation.valid) {
-          toast.error(validation.error ?? 'Invalid file.');
-          return;
-        }
-      }
       if (editingItem && editingItem.id) {
         // Update mode
         const payload: UpdateProjectPayload = {
-          title: title.trim(),
-          goal: goal.trim(),
-          brief: brief.trim(),
-          descriptionUrl: descriptionUrl.trim() || undefined,
-          startAt: formatDateTimeLocal(startAt),
-          endAt: formatDateTimeLocal(endAt),
-          points: points || 0,
+          title: trimmedTitle,
+          goal: trimmedGoal,
+          brief: trimmedBrief,
+          descriptionUrl: trimmedDescriptionUrl || undefined,
+          startAt: formattedStartAt,
+          endAt: formattedEndAt,
+          points,
         };
         await updateProject(String(editingItem.id), payload, attachmentFile || undefined);
         toast.success('Project updated successfully');
-        onSuccess(title.trim(), editingItem.id);
+        onSuccess(trimmedTitle, editingItem.id);
       } else {
         // Create mode
-        await createProject({
+        const created = await createProject({
           weekId,
-          title: title.trim(),
-          goal: goal.trim(),
-          brief: brief.trim(),
-          descriptionUrl: descriptionUrl.trim() || undefined,
-          startAt: formatDateTimeLocal(startAt),
-          endAt: formatDateTimeLocal(endAt),
-          points: points || 0,
+          title: trimmedTitle,
+          goal: trimmedGoal,
+          brief: trimmedBrief,
+          descriptionUrl: trimmedDescriptionUrl || undefined,
+          startAt: formattedStartAt,
+          endAt: formattedEndAt,
+          points,
+          status: 'DRAFT',
         }, attachmentFile || undefined);
+
+        const createdId = created?.id ? String(created.id) : '';
+        if (!createdId) {
+          throw new Error('Project was created but the response did not include an ID.');
+        }
+
         toast.success('Project added successfully');
-        onSuccess(title.trim());
+        onSuccess(created.title || trimmedTitle, createdId);
       }
     } catch (err) {
       logger.error('Project save error', err);
-      const serverError = (err as ApiError).errorMessages?.error || (err as Error).message;
-      toast.error(serverError || 'Failed to save project');
+      toast.error(parseApiError(err).message || 'Failed to save project');
     } finally {
       setSubmitting(false);
     }
@@ -94,43 +128,45 @@ const AddProjectModal: FC<AddProjectModalProps> = ({ weekId, editingItem, onClos
       </p>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-xs font-semibold text-gray-500 mb-1">* PROJECT NAME</label>
-          <input
+          <label htmlFor="project-title" className="block text-xs font-semibold text-gray-500 mb-1">* PROJECT NAME</label>
+          <input id="project-title"
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-[var(--primary-from)]"
             placeholder="Enter project name........"
-            maxLength={50}
+            maxLength={150}
             required
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-gray-500 mb-1">* PROJECT GOAL</label>
-          <input
+          <label htmlFor="project-goal" className="block text-xs font-semibold text-gray-500 mb-1">* PROJECT GOAL</label>
+          <input id="project-goal"
             type="text"
             value={goal}
             onChange={(e) => setGoal(e.target.value)}
             className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-[var(--primary-from)]"
             placeholder="Briefly explain the main goal of the project........"
+            maxLength={255}
             required
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-gray-500 mb-1">* PROJECT BRIEF</label>
-          <input
+          <label htmlFor="project-brief" className="block text-xs font-semibold text-gray-500 mb-1">* PROJECT BRIEF</label>
+          <input id="project-brief"
             type="text"
             value={brief}
             onChange={(e) => setBrief(e.target.value)}
             className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-[var(--primary-from)]"
             placeholder="Write a brief overview of project's goals and scope"
+            maxLength={10000}
             required
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-gray-500 mb-1">PROJECT DESCRIPTION LINK OR ATTACHMENT</label>
+          <label htmlFor="project-description-url" className="block text-xs font-semibold text-gray-500 mb-1">PROJECT DESCRIPTION LINK OR ATTACHMENT</label>
           <div className="space-y-2">
-            <input
+            <input id="project-description-url"
               type="url"
               value={descriptionUrl}
               onChange={(e) => {
@@ -188,8 +224,8 @@ const AddProjectModal: FC<AddProjectModalProps> = ({ weekId, editingItem, onClos
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-semibold text-gray-500 mb-1">* START DATE</label>
-            <input
+            <label htmlFor="project-start-date" className="block text-xs font-semibold text-gray-500 mb-1">* START DATE</label>
+            <input id="project-start-date"
               type="date"
               value={startAt}
               onChange={(e) => setStartAt(e.target.value)}
@@ -198,8 +234,8 @@ const AddProjectModal: FC<AddProjectModalProps> = ({ weekId, editingItem, onClos
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-gray-500 mb-1">* END DATE</label>
-            <input
+            <label htmlFor="project-end-date" className="block text-xs font-semibold text-gray-500 mb-1">* END DATE</label>
+            <input id="project-end-date"
               type="date"
               value={endAt}
               onChange={(e) => setEndAt(e.target.value)}
@@ -209,19 +245,21 @@ const AddProjectModal: FC<AddProjectModalProps> = ({ weekId, editingItem, onClos
           </div>
         </div>
         <div>
-          <label className="block text-xs font-semibold text-gray-500 mb-1">* TOTAL POINTS</label>
-          <input
+          <label htmlFor="project-points" className="block text-xs font-semibold text-gray-500 mb-1">* TOTAL POINTS</label>
+          <input id="project-points"
             type="number"
-            min={0}
+            min={1}
+            max={1000}
             value={points}
             onChange={(e) => setPoints(Number(e.target.value) || 0)}
             className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-[var(--primary-from)]"
             placeholder="Set total points"
+            required
           />
         </div>
         <div className="flex gap-3 pt-2">
           <button type="button" onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-gray-200 bg-white text-gray-700 font-medium">
-            {isEditing ? 'Cancel' : 'Save as Draft'}
+            Cancel
           </button>
           <button type="submit" disabled={submitting} className="flex-1 py-2.5 rounded-xl bg-primary text-white font-medium disabled:opacity-60">
             {submitting ? 'Saving...' : isEditing ? 'Update Project' : 'Save Project'}
@@ -233,6 +271,3 @@ const AddProjectModal: FC<AddProjectModalProps> = ({ weekId, editingItem, onClos
 };
 
 export default AddProjectModal;
-
-
-

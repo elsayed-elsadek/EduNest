@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+﻿import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const apiMock = vi.hoisted(() => ({
   post: vi.fn(),
@@ -78,6 +78,8 @@ describe('INT-07 request payload contracts', () => {
   });
 
   it('keeps project multipart names req and optional file in create/update builders', async () => {
+    apiMock.post.mockResolvedValueOnce({ data: { apiResponse: { project: { id: 'p-1', title: 'Project' } } } });
+    apiMock.patch.mockResolvedValueOnce({ data: { apiResponse: { project: { id: '12', title: 'Updated project' } } } });
     const file = new File(['brief'], 'brief.pdf', { type: 'application/pdf' });
     const createData = {
       weekId: '12',
@@ -115,3 +117,4 @@ describe('INT-07 request payload contracts', () => {
     expect(apiMock.patch.mock.calls.at(-1)).toEqual(['/api/v1/project/project-uuid', form]);
   });
 });
+

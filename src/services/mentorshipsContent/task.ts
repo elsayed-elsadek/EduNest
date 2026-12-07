@@ -1,4 +1,4 @@
-import api from '../api';
+﻿import api from '../api';
 import { handleRequest } from './utils';
 import logger from '../../utils/logger';
 
@@ -7,11 +7,11 @@ import logger from '../../utils/logger';
 export interface CreateTaskPayload {
   title: string;
   weekId: string;
-  description?: string;
+  description: string;
   points: number;
   passPoints: number;
-  estimatedMinutes?: number;
-  dueAt?: string;
+  estimatedMinutes: number;
+  dueAt: string;
   attachmentUrl?: string;
   status?: 'DRAFT' | 'PUBLISHED';
 }
@@ -35,7 +35,7 @@ export interface TaskDashboardDTO {
 }
 
 export interface TaskResponseContent {
-  uploadedAttachmentPath: string | undefined;
+  uploadedAttachmentPath?: string;
   id: string;
   title: string;
   status: 'DRAFT' | 'PUBLISHED';
@@ -127,12 +127,31 @@ export interface GradePayload {
   feedback?: string;
 }
 
-// ─── CREATE TASK ─────────────────────────────────────────────────
+function extractTask(raw: unknown): TaskResponseContent {
+  const data = raw as Record<string, unknown>;
+  const apiResponse = data?.apiResponse && typeof data.apiResponse === 'object'
+    ? (data.apiResponse as Record<string, unknown>)
+    : undefined;
+  const task = (apiResponse?.task ?? apiResponse ?? data) as Record<string, unknown> | undefined;
+  const id = task?.id ?? task?.publicId;
+  const normalizedId = id === undefined || id === null ? '' : String(id).trim();
+  if (!normalizedId) {
+    throw new Error('Task was created but the response did not include an ID.');
+  }
+  return {
+    ...(task as object),
+    id: normalizedId,
+    title: typeof task?.title === 'string' ? task.title : '',
+    status: (task?.status as 'DRAFT' | 'PUBLISHED') ?? 'DRAFT',
+  } as TaskResponseContent;
+}
+
+// ─── CREATE TASK ──────────────────────────────────────────────────
 
 export const createTask = async (
   payload: CreateTaskPayload,
   attachmentFile?: File
-): Promise<unknown> => {
+): Promise<TaskResponseContent> => {
 
   try {
     // Use multipart/form-data with "req" key containing JSON string (like Postman)
@@ -141,12 +160,12 @@ export const createTask = async (
     const jsonBody = {
       title: payload.title,
       weekId: payload.weekId,
-      description: payload.description || null,
+      description: payload.description,
       points: payload.points,
       passPoints: payload.passPoints,
-      estimatedMinutes: payload.estimatedMinutes || null,
-      dueAt: payload.dueAt || null,
-      attachmentUrl: payload.attachmentUrl || null,
+      estimatedMinutes: payload.estimatedMinutes,
+      dueAt: payload.dueAt,
+      attachmentUrl: payload.attachmentUrl?.trim() || undefined,
       status: payload.status || 'DRAFT'
     };
 
@@ -165,7 +184,7 @@ export const createTask = async (
       api.post("api/v1/task", formData)
     );
 
-    return raw;
+    return extractTask(raw);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
@@ -176,13 +195,13 @@ export const createTask = async (
   }
 };
 
-// ─── DELETE TASK ─────────────────────────────────────────────────
+// ─── DELETE TASK ──────────────────────────────────────────────────
 
 export const deleteTask = async (id: string): Promise<void> => {
   await handleRequest(api.delete(`api/v1/task/${id}`));
 };
 
-// ─── UPDATE TASK ─────────────────────────────────────────────────
+// ─── UPDATE TASK ──────────────────────────────────────────────────
 
 export const updateTask = async (
   id: string,
@@ -236,7 +255,7 @@ export const updateTask = async (
   }
 };
 
-// ─── DASHBOARD ───────────────────────────────────────────────────
+// ─── DASHBOARD ────────────────────────────────────────────────────
 
 export const getTaskFullDashboard = async (
   mentorshipId: string,
@@ -266,7 +285,7 @@ export const getTaskFullDashboard = async (
   return raw as TaskFullDashboard;
 };
 
-// ─── GET TASK BY ID ──────────────────────────────────────────────
+// ─── GET TASK BY ID ───────────────────────────────────────────────
 
 export const getTaskById = async (
   taskId: string
@@ -284,7 +303,7 @@ export const getTaskById = async (
   return raw as TaskResponseContent;
 };
 
-// ─── SUBMISSIONS ─────────────────────────────────────────────────
+// ─── SUBMISSIONS ──────────────────────────────────────────────────
 
 export const getTaskSubmissions = async (
   taskId: string,
@@ -304,7 +323,7 @@ export const getTaskSubmissions = async (
   return raw as TaskSubmissionPageResponse;
 };
 
-// ─── TASK STATISTICS ─────────────────────────────────────────────
+// ─── TASK STATISTICS ──────────────────────────────────────────────
 
 export const getTaskStatistics = async (
   taskId: string,
@@ -324,7 +343,7 @@ export const getTaskStatistics = async (
   return raw as TaskStatistics;
 };
 
-// ─── GRADE ───────────────────────────────────────────────────────
+// ─── GRADE ────────────────────────────────────────────────────────
 
 export const gradeTaskSubmission = async (
   submissionId: string,
@@ -337,7 +356,3 @@ export const gradeTaskSubmission = async (
 
   return raw;
 };
-
-
-
-

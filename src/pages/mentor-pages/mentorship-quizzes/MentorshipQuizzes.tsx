@@ -2,11 +2,12 @@
 import type { FC } from 'react';
 import { useEffect, useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { FileText, CheckCircle, Clock, BarChart2, Search, Filter, MoreVertical, Eye, Edit2, Trash2, ArrowLeft } from 'lucide-react';
+import { FileText, CheckCircle, Clock, BarChart2, Search, Filter, MoreVertical, Eye, Edit2, Trash2, ArrowLeft, Send, XCircle } from 'lucide-react';
 import DashLayout from '../../../components/layout/Dash-layout';
 import type { QuizOverviewContent, QuizDashboardDTO } from '../../../services/mentorshipsContent/quiz';
 import { getMentorshipQuizzesOverview, deleteQuiz } from '../../../services/mentorshipsContent/quiz';
 import EditQuizModal from './components/EditQuizModal';
+import PublishQuizModal from './components/PublishQuizModal';
 import ConfirmDeleteModal from './components/ConfirmDeleteModal';
 import { useAuthStore } from '../../../store/authStore';
 import toast from 'react-hot-toast';
@@ -38,6 +39,7 @@ const MentorshipQuizzes: FC = () => {
     const [deleteQuizId, setDeleteQuizId] = useState<string | null>(null);
     const [quizToDeleteTitle, setQuizToDeleteTitle] = useState('');
     const [isDeleting, setIsDeleting] = useState(false);
+    const [publishQuiz, setPublishQuiz] = useState<{ id: string; title: string } | null>(null);
 
     // Close dropdowns when clicking outside
     useEffect(() => {
@@ -110,6 +112,12 @@ const MentorshipQuizzes: FC = () => {
     const handleDeleteClick = (quiz: QuizOverviewContent) => {
         setDeleteQuizId(quiz.id);
         setQuizToDeleteTitle(quiz.title);
+        setOpenDropdownId(null);
+    };
+
+    const handlePublishClick = (quiz: QuizOverviewContent) => {
+        if (quiz.status !== 'DRAFT') return;
+        setPublishQuiz({ id: quiz.id, title: quiz.title });
         setOpenDropdownId(null);
     };
 
@@ -238,6 +246,7 @@ const MentorshipQuizzes: FC = () => {
                                 <option value="">Filter Status</option>
                                 <option value="PUBLISHED">Published</option>
                                 <option value="DRAFT">Draft</option>
+                                <option value="CLOSED">Closed</option>
                             </select>
                             <Filter size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" />
                         </div>
@@ -276,13 +285,20 @@ const MentorshipQuizzes: FC = () => {
                                                 </div>
                                             </td>
                                             <td className="px-6 py-4 text-center">
-                                                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium ${quiz.status === 'PUBLISHED'
-                                                    ? 'bg-green-100 text-green-700'
-                                                    : 'bg-gray-100 text-gray-600'
-                                                    }`}>
-                                                    {quiz.status === 'PUBLISHED' ? <CheckCircle size={14} /> : <Clock size={14} />}
-                                                    {quiz.status === 'PUBLISHED' ? 'Published' : 'Draft'}
-                                                </span>
+                                                {(() => {
+                                                    const statusMeta = quiz.status === 'PUBLISHED'
+                                                        ? { label: 'Published', className: 'bg-green-100 text-green-700', Icon: CheckCircle }
+                                                        : quiz.status === 'CLOSED'
+                                                            ? { label: 'Closed', className: 'bg-red-100 text-red-700', Icon: XCircle }
+                                                            : { label: 'Draft', className: 'bg-gray-100 text-gray-600', Icon: Clock };
+                                                    const StatusIcon = statusMeta.Icon;
+                                                    return (
+                                                        <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium ${statusMeta.className}`}>
+                                                            <StatusIcon size={14} />
+                                                            {statusMeta.label}
+                                                        </span>
+                                                    );
+                                                })()}
                                             </td>
                                             <td className="px-6 py-4 text-center">
                                                 <span className={`font-medium ${quiz.submissions !== 0 ? 'text-[var(--primary-500)]' : 'text-gray-400'}`}>
@@ -322,6 +338,15 @@ const MentorshipQuizzes: FC = () => {
                                                                     <Edit2 size={16} className="text-gray-400" />
                                                                     Edit
                                                                 </button>
+                                                                {quiz.status === 'DRAFT' && (
+                                                                    <button
+                                                                        onClick={() => handlePublishClick(quiz)}
+                                                                        className="w-full px-4 py-2 text-left text-sm text-green-700 hover:bg-green-50 flex items-center gap-2 transition-colors"
+                                                                    >
+                                                                        <Send size={16} className="text-green-500" />
+                                                                        Publish
+                                                                    </button>
+                                                                )}
                                                                 <button
                                                                     onClick={() => handleDeleteClick(quiz)}
                                                                     className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-2 transition-colors"
@@ -397,6 +422,14 @@ const MentorshipQuizzes: FC = () => {
                 onConfirm={handleConfirmDelete}
                 title={quizToDeleteTitle}
                 loading={isDeleting}
+            />
+
+            <PublishQuizModal
+                isOpen={!!publishQuiz}
+                quizId={publishQuiz?.id ?? null}
+                quizTitle={publishQuiz?.title ?? ''}
+                onClose={() => setPublishQuiz(null)}
+                onSuccess={triggerRefresh}
             />
         </DashLayout>
     );

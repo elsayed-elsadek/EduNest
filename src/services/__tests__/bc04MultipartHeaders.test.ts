@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+﻿import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const apiMock = vi.hoisted(() => ({
   post: vi.fn(),
@@ -30,7 +30,7 @@ function expectNoManualMultipartHeader(mockFn: ReturnType<typeof vi.fn>, callInd
 describe('BC-04 multipart Content-Type regression', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    apiMock.post.mockResolvedValue({ data: { apiResponse: { submission: {}, Image_URL: 'https://img' } } });
+    apiMock.post.mockResolvedValue({ data: { apiResponse: { submission: {}, Image_URL: 'https://img', task: { id: 'task-uuid-1', title: 'T' }, project: { id: 'proj-uuid-1', title: 'P' } } } });
     apiMock.patch.mockResolvedValue({ data: { apiResponse: { profileImageUrl: 'https://img', status: 'ok' } } });
     apiMock.put.mockResolvedValue({ data: { apiResponse: { status: 'ok' } } });
   });
@@ -50,7 +50,7 @@ describe('BC-04 multipart Content-Type regression', () => {
     await updateRoomImage('30', file);
     expectNoManualMultipartHeader(apiMock.put);
 
-    await createTask({ title: 'T', weekId: '1', points: 10, passPoints: 5 }, file);
+    await createTask({ title: 'T', weekId: '11111111-1111-1111-1111-111111111111', description: 'Valid description', points: 10, passPoints: 5, estimatedMinutes: 30, dueAt: '2030-12-10 10:00:00', status: 'DRAFT' }, file);
     expectNoManualMultipartHeader(apiMock.post);
 
     await updateTask('40', { title: 'T2' }, file);
@@ -66,3 +66,5 @@ describe('BC-04 multipart Content-Type regression', () => {
     expectNoManualMultipartHeader(apiMock.patch);
   });
 });
+
+

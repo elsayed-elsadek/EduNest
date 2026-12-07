@@ -1,8 +1,8 @@
-import { useState, type FC, useEffect } from 'react';
+﻿import { useState, type FC, useEffect } from 'react';
 import toast from 'react-hot-toast';
-import { createLecture, updateLecture, type UpdateLecturePayload } from '../../../../services/mentorshipsContent';
+import { createLecture, getLectureById, updateLecture, type UpdateLecturePayload } from '../../../../services/mentorshipsContent';
+import { parseApiError } from '../../../../services/errors';
 import ModalOverlay from './ModalOverlay';
-import { fetchLecture } from '../../../../services/student-roleService/lecture.api';
 import type { ContentItem } from '../types';
 
 interface AddLectureModalProps {
@@ -16,32 +16,64 @@ const AddLectureModal: FC<AddLectureModalProps> = ({ weekId, editingItem, onClos
   const [title, setTitle] = useState('');
   const [lectureUrl, setLectureUrl] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [loadingDetails, setLoadingDetails] = useState(false);
+  const [detailsError, setDetailsError] = useState<string | null>(null);
+  const [detailsLoadedFor, setDetailsLoadedFor] = useState<string | null>(null);
+
+  const editingId = editingItem?.id ? String(editingItem.id) : null;
+  const isEditing = !!editingId;
 
   useEffect(() => {
-    if (editingItem) {
-      setTitle(editingItem.title || '');
-      // If the editing item includes a lecture URL, populate the field
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const existing = (editingItem as any).lectureUrl;
-      if (existing) {
-        setLectureUrl(existing);
-      } else if (editingItem.id) {
-        // fetch lecture details from API if available
-        void (async () => {
-          try {
-            const data = await fetchLecture(String(editingItem.id));
-            const url = data?.apiResponse?.lecture?.lectureUrl;
-            if (url) setLectureUrl(url);
-          } catch (error) {
-            // don't block editing on fetch failure
-            void error;
-          }
-        })();
-      } else {
-        setLectureUrl('');
-      }
+    let cancelled = false;
+    const item = editingItem;
+
+    if (!isEditing || !editingId) {
+      setLoadingDetails(false);
+      setDetailsError(null);
+      setDetailsLoadedFor(null);
+      setTitle(item?.title || '');
+      setLectureUrl(item?.lectureUrl || '');
+      return;
     }
-  }, [editingItem]);
+
+    const existingUrl = item?.lectureUrl || '';
+    const existingTitle = item?.title || '';
+
+    // Reset stale values when switching lectures.
+    setTitle(existingTitle);
+    setLectureUrl(existingUrl);
+    setDetailsError(null);
+    setDetailsLoadedFor(existingUrl ? editingId : null);
+
+    // If URL is already known from mapping/state, no fetch needed.
+    if (existingUrl) {
+      setLoadingDetails(false);
+      return;
+    }
+
+    setLoadingDetails(true);
+    (async () => {
+      try {
+        const lecture = await getLectureById(editingId);
+        if (cancelled) return;
+        setTitle(lecture.title || existingTitle);
+        setLectureUrl(lecture.lectureUrl || '');
+        setDetailsLoadedFor(editingId);
+        if (!lecture.lectureUrl) {
+          setDetailsError('Lecture URL could not be loaded. Please enter it before saving.');
+        }
+      } catch (err) {
+        if (cancelled) return;
+        setDetailsError(parseApiError(err).message || 'Failed to load lecture details.');
+      } finally {
+        if (!cancelled) setLoadingDetails(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [editingId, editingItem, isEditing]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,41 +81,53 @@ const AddLectureModal: FC<AddLectureModalProps> = ({ weekId, editingItem, onClos
       toast.error('Enter lecture name and video URL');
       return;
     }
+    if (isEditing && (loadingDetails || detailsLoadedFor !== editingId)) {
+      toast.error('Please wait for lecture details to load before saving.');
+      return;
+    }
+
     setSubmitting(true);
     try {
-        if (editingItem && editingItem.id) {
-        // Update mode
+      if (isEditing && editingId) {
         const payload: UpdateLecturePayload = {
           title: title.trim(),
           lectureUrl: lectureUrl.trim(),
         };
-        await updateLecture(String(editingItem.id), payload);
+        const updated = await updateLecture(editingId, payload);
         toast.success('Lecture updated successfully');
-        onSuccess(title.trim(), editingItem.id, lectureUrl.trim());
+        onSuccess(updated.title || title.trim(), editingId, updated.lectureUrl || lectureUrl.trim());
       } else {
-        // Create mode
-        await createLecture({ weekId: String(weekId), title: title.trim(), lectureUrl: lectureUrl.trim() });
+        const created = await createLecture({ weekId: String(weekId), title: title.trim(), lectureUrl: lectureUrl.trim() });
+        const createdId = created?.id ? String(created.id) : '';
+        if (!createdId) {
+          throw new Error('Lecture was created but the response did not include an ID.');
+        }
         toast.success('Lecture added successfully');
-        onSuccess(title.trim(), undefined, lectureUrl.trim());
+        onSuccess(created.title || title.trim(), createdId, created.lectureUrl || lectureUrl.trim());
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to save lecture');
+      toast.error(parseApiError(err).message || 'Failed to save lecture');
     } finally {
       setSubmitting(false);
     }
   };
-
-  const isEditing = !!editingItem?.id;
 
   return (
     <ModalOverlay onClose={onClose} title={isEditing ? 'Edit Lecture' : 'Add Lecture File'}>
       <p className="text-sm text-gray-500 mb-4">
         {isEditing ? 'Update lesson content' : 'Add lesson content below.'}
       </p>
+      {isEditing && loadingDetails && (
+        <p className="text-sm text-gray-500 mb-4" role="status">Loading lecture details...</p>
+      )}
+      {isEditing && detailsError && (
+        <p className="text-sm text-red-600 mb-4" role="alert">{detailsError}</p>
+      )}
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-xs font-semibold text-gray-500 mb-1">* LECTURE NAME</label>
+          <label htmlFor="lecture-title" className="block text-xs font-semibold text-gray-500 mb-1">* LECTURE NAME</label>
           <input
+            id="lecture-title"
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -91,24 +135,31 @@ const AddLectureModal: FC<AddLectureModalProps> = ({ weekId, editingItem, onClos
             placeholder="Enter lecture name..."
             maxLength={50}
             required
+            disabled={isEditing && loadingDetails}
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-gray-500 mb-1">* VIDEO SOURCE</label>
+          <label htmlFor="lecture-url" className="block text-xs font-semibold text-gray-500 mb-1">* VIDEO SOURCE</label>
           <input
+            id="lecture-url"
             type="url"
             value={lectureUrl}
             onChange={(e) => setLectureUrl(e.target.value)}
             className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-[var(--primary-from)] focus:border-transparent"
             placeholder="Enter link of video"
             required
+            disabled={isEditing && loadingDetails}
           />
         </div>
         <div className="flex gap-3 pt-2">
           <button type="button" onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-gray-200 bg-white text-gray-700 font-medium">
             Cancel
           </button>
-          <button type="submit" disabled={submitting} className="flex-1 py-2.5 rounded-xl bg-primary text-white font-medium disabled:opacity-60">
+          <button
+            type="submit"
+            disabled={submitting || (isEditing && (loadingDetails || detailsLoadedFor !== editingId))}
+            className="flex-1 py-2.5 rounded-xl bg-primary text-white font-medium disabled:opacity-60"
+          >
             {submitting ? 'Saving...' : isEditing ? 'Update Lecture' : 'Save Lecture'}
           </button>
         </div>
@@ -118,6 +169,3 @@ const AddLectureModal: FC<AddLectureModalProps> = ({ weekId, editingItem, onClos
 };
 
 export default AddLectureModal;
-
-
-
