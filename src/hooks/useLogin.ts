@@ -151,8 +151,11 @@ export const useLogin = () => {
             ...(emailError ? { email: emailError } : {}),
             ...(passwordError ? { password: passwordError } : {}),
           }));
+          // Field-level messages come from API; avoid duplicating with top-level auth error.
+          setAuthError('');
+        } else {
+          setAuthError(normalized.message || 'Please check your details.');
         }
-        setAuthError(normalized.message || 'Please check your details.');
       } else {
         // Use backend/API message for all API-returned errors.
         setAuthError(normalized.message || 'Something went wrong. Please try again.');
