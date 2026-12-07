@@ -1,4 +1,4 @@
-import api from '../api';
+﻿import api from '../api';
 import { handleRequest } from './utils';
 
 export interface CreateWeekPayload {
@@ -12,15 +12,22 @@ export interface WeekResponse {
     [key: string]: unknown;
 }
 
-export const createWeek = async (payload: CreateWeekPayload): Promise<WeekResponse> => {
+export interface WeekMutationResult {
+    week: WeekResponse;
+    message?: string;
+}
+
+export const createWeek = async (payload: CreateWeekPayload): Promise<WeekMutationResult> => {
     const raw = await handleRequest(api.post<unknown>('api/v1/week/create', payload));
     const data = raw as Record<string, unknown>;
     if (data?.apiResponse && typeof data.apiResponse === 'object') {
-        const res = (data.apiResponse as Record<string, unknown>).week ?? data.apiResponse;
-        return res as WeekResponse;
+        const apiResponse = data.apiResponse as Record<string, unknown>;
+        const res = (apiResponse.week ?? apiResponse) as WeekResponse;
+        const message = typeof apiResponse.message === 'string' ? apiResponse.message : undefined;
+        return { week: res, message };
     }
-    if (data && typeof data.id === 'string') return data as WeekResponse;
-    return raw as WeekResponse;
+    if (data && typeof data.id === 'string') return { week: data as WeekResponse };
+    return { week: raw as WeekResponse };
 };
 
 /** Delete a week (module) by its ID */
@@ -29,16 +36,17 @@ export const deleteWeek = async (id: string): Promise<void> => {
 };
 
 /** Update a week (module) title */
-export const updateWeekTitle = async (id: string, title: string): Promise<WeekResponse> => {
+export const updateWeekTitle = async (id: string, title: string): Promise<WeekMutationResult> => {
     const raw = await handleRequest(api.patch<unknown>(`api/v1/week/${id}`, { title }));
     const data = raw as Record<string, unknown>;
     if (data?.apiResponse && typeof data.apiResponse === 'object') {
         const apiRes = data.apiResponse as Record<string, unknown>;
-        const week = (apiRes.week as Record<string, unknown> | undefined) ?? apiRes;
-        return week as WeekResponse;
+        const week = ((apiRes.week as Record<string, unknown> | undefined) ?? apiRes) as WeekResponse;
+        const message = typeof apiRes.message === 'string' ? apiRes.message : undefined;
+        return { week, message };
     }
-    if (data && typeof data.id === 'string') return data as WeekResponse;
-    return raw as WeekResponse;
+    if (data && typeof data.id === 'string') return { week: data as WeekResponse };
+    return { week: raw as WeekResponse };
 };
 
 /** Get all weeks for a specific mentorship */

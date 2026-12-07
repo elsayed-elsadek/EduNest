@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+﻿import type { FC } from 'react';
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
@@ -22,10 +22,10 @@ import {
   deleteProject,
   deleteWeek,
   updateWeekTitle,
-  type WeekResponse,
   type WeekContentItem,
 } from '../../../services/mentorshipsContent';
 import { useAuthStore } from '../../../store/authStore';
+import { parseApiError } from '../../../services/errors';
 
 import type { ContentType, ContentItem, ModuleState } from './types';
 import ContentIcon from './components/ContentIcon';
@@ -37,7 +37,7 @@ import {
   AddAssignmentModal,
 } from './components';
 
-// نقل الزرار برة الكومبوننت عشان ميتعرّفش من جديد مع كل ريندر
+// ظ†ظ‚ظ„ ط§ظ„ط²ط±ط§ط± ط¨ط±ط© ط§ظ„ظƒظˆظ…ط¨ظˆظ†ظ†طھ ط¹ط´ط§ظ† ظ…ظٹطھط¹ط±ظ‘ظپط´ ظ…ظ† ط¬ط¯ظٹط¯ ظ…ط¹ ظƒظ„ ط±ظٹظ†ط¯ط±
 const CONTENT_BUTTONS = [
   { type: "lecture", label: "Add Lecture" },
   { type: "quiz", label: "Add Quiz" },
@@ -45,6 +45,9 @@ const CONTENT_BUTTONS = [
   { type: "session", label: "Schedule Session" },
   { type: "project", label: "Add Project" },
 ] as const;
+
+const WEEK_TITLE_MIN = 3;
+const WEEK_TITLE_MAX = 150;
 
 const MentorshipContent: FC = () => {
   const { id: mentorshipIdParam } = useParams<{ id: string }>();
@@ -61,6 +64,10 @@ const MentorshipContent: FC = () => {
   const [editingItem, setEditingItem] = useState<ContentItem | null>(null);
   const [editingModuleIndex, setEditingModuleIndex] = useState<number | null>(null);
   const [editingModuleTitle, setEditingModuleTitle] = useState('');
+  const [showAddWeekForm, setShowAddWeekForm] = useState(false);
+  const [newWeekTitle, setNewWeekTitle] = useState('');
+  const [addingWeek, setAddingWeek] = useState(false);
+  const [addWeekError, setAddWeekError] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{
     type: 'module' | 'item';
@@ -69,31 +76,10 @@ const MentorshipContent: FC = () => {
     itemIdx?: number;
   } | null>(null);
 
-  // دالة ديناميكية ذكية لاستخراج رسالة الخطأ من السيرفر مهما كان شكل الـ Response
+  // ط¯ط§ظ„ط© ط¯ظٹظ†ط§ظ…ظٹظƒظٹط© ط°ظƒظٹط© ظ„ط§ط³طھط®ط±ط§ط¬ ط±ط³ط§ظ„ط© ط§ظ„ط®ط·ط£ ظ…ظ† ط§ظ„ط³ظٹط±ظپط± ظ…ظ‡ظ…ط§ ظƒط§ظ† ط´ظƒظ„ ط§ظ„ظ€ Response
   const parseServerError = useCallback((err: unknown): string => {
     const fallback = 'Failed to process request. Please try again.';
-    if (!err || typeof err !== 'object') return fallback;
-
-    const e = err as Record<string, unknown>;
-
-    const asString = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);
-
-    const errorMessages = e.errorMessages as Record<string, unknown> | undefined;
-    if (errorMessages) {
-      const msg = asString(errorMessages.error) ?? asString(errorMessages.message);
-      if (msg) return msg;
-    }
-
-    const response = e.response as Record<string, unknown> | undefined;
-    const data = response?.data as Record<string, unknown> | undefined;
-    const dataErrorMessages = data?.errorMessages as Record<string, unknown> | undefined;
-    if (dataErrorMessages) {
-      const msg = asString(dataErrorMessages.error);
-      if (msg) return msg;
-    }
-
-    const msg = asString(data?.message) ?? asString(e.message);
-    return msg ?? fallback;
+    return parseApiError(err).message || fallback;
   }, []);
 
   useEffect(() => {
@@ -304,26 +290,36 @@ const MentorshipContent: FC = () => {
 
   const handleSaveModuleTitle = async (index: number) => {
     const module = modules[index];
-    if (!module || !editingModuleTitle.trim() || typeof module.id !== 'string') {
-      toast.error('Module title cannot be empty');
+    const trimmedTitle = editingModuleTitle.trim();
+    if (!module || typeof module.id !== 'string') {
+      toast.error('Invalid module');
+      return;
+    }
+    if (!trimmedTitle) {
+      toast.error('Week title is required');
+      return;
+    }
+    if (trimmedTitle.length < WEEK_TITLE_MIN || trimmedTitle.length > WEEK_TITLE_MAX) {
+      toast.error(`Week title must be between ${WEEK_TITLE_MIN} and ${WEEK_TITLE_MAX} characters`);
       return;
     }
 
-    if (editingModuleTitle === module.title) {
+    if (trimmedTitle === module.title) {
       setEditingModuleIndex(null);
       return;
     }
 
     try {
-      await updateWeekTitle(module.id, editingModuleTitle.trim());
+      const res = await updateWeekTitle(module.id, trimmedTitle);
+      const updatedTitle = typeof res.week?.title === 'string' && res.week.title.trim() ? res.week.title : trimmedTitle;
       setModules((prev) => {
         const next = [...prev];
         if (next[index]) {
-          next[index] = { ...next[index], title: editingModuleTitle.trim() };
+          next[index] = { ...next[index], title: updatedTitle };
         }
         return next;
       });
-      toast.success('Module title updated');
+      toast.success(res.message || 'Week updated successfully');
       setEditingModuleIndex(null);
     } catch (err) {
       toast.error(parseServerError(err));
@@ -341,35 +337,66 @@ const MentorshipContent: FC = () => {
     setShowDeleteConfirm(true);
   };
 
+  const openAddWeekForm = () => {
+    setNewWeekTitle(`Week ${modules.length + 1}`);
+    setAddWeekError(null);
+    setShowAddWeekForm(true);
+  };
+
+  const closeAddWeekForm = () => {
+    if (addingWeek) return;
+    setShowAddWeekForm(false);
+    setNewWeekTitle('');
+    setAddWeekError(null);
+  };
+
   const handleAddModule = async () => {
     if (!mentorshipId) {
-      toast.error('Invalid mentorship ID');
+      setAddWeekError('Invalid mentorship ID');
       return;
     }
-    setLoading(true);
-    try {
-const title = `Week ${modules.length + 1}`;
+    const trimmedTitle = newWeekTitle.trim();
+    if (!trimmedTitle) {
+      setAddWeekError('Week title is required');
+      return;
+    }
+    if (trimmedTitle.length < WEEK_TITLE_MIN || trimmedTitle.length > WEEK_TITLE_MAX) {
+      setAddWeekError(`Week title must be between ${WEEK_TITLE_MIN} and ${WEEK_TITLE_MAX} characters`);
+      return;
+    }
+    if (addingWeek) return;
 
-      const res = await createWeek({ mentorshipId, title });
-      const weekId = (res as WeekResponse)?.id ?? res?.id;
+    setAddingWeek(true);
+    setAddWeekError(null);
+    try {
+      const res = await createWeek({ mentorshipId, title: trimmedTitle });
+      const weekId = res.week?.id;
+      const createdTitle = typeof res.week?.title === 'string' && res.week.title.trim() ? res.week.title : trimmedTitle;
+      if (!weekId) {
+        throw new Error('Week was created but the response did not include an ID.');
+      }
       setModules((prev) => [
         ...prev,
         {
           id: weekId,
-          title,
+          title: createdTitle,
           items: [],
           expanded: true,
         },
       ]);
-      toast.success('Module added successfully');
+      toast.success(res.message || 'Week created successfully');
+      setShowAddWeekForm(false);
+      setNewWeekTitle('');
     } catch (err) {
-      toast.error(parseServerError(err));
+      const message = parseServerError(err);
+      setAddWeekError(message);
+      toast.error(message);
     } finally {
-      setLoading(false);
+      setAddingWeek(false);
     }
   };
 
-  // دالة موحدة ومحمية من التكرار (Prevents Duplication Bug)
+  // ط¯ط§ظ„ط© ظ…ظˆط­ط¯ط© ظˆظ…ط­ظ…ظٹط© ظ…ظ† ط§ظ„طھظƒط±ط§ط± (Prevents Duplication Bug)
   const handleModalSuccess = useCallback((title: string, id: number | string | undefined, type: ContentType, lectureUrl?: string) => {
     setModules((prev) => {
       const next = [...prev];
@@ -377,14 +404,14 @@ const title = `Week ${modules.length + 1}`;
       if (!mod) return prev;
 
       if (editingItem) {
-        // تحديث العنصر الحالي
+        // طھط­ط¯ظٹط« ط§ظ„ط¹ظ†طµط± ط§ظ„ط­ط§ظ„ظٹ
         mod.items = mod.items.map((it) =>
           it.id === editingItem.id && it.type === editingItem.type
             ? { ...it, title, ...(lectureUrl ? { lectureUrl } : {}) }
             : it
         );
       } else {
-        // التحقق منعاً للتكرار: لو الأي دي موجود بالفعل متضيفوش تاني
+        // ط§ظ„طھط­ظ‚ظ‚ ظ…ظ†ط¹ط§ظ‹ ظ„ظ„طھظƒط±ط§ط±: ظ„ظˆ ط§ظ„ط£ظٹ ط¯ظٹ ظ…ظˆط¬ظˆط¯ ط¨ط§ظ„ظپط¹ظ„ ظ…طھط¶ظٹظپظˆط´ طھط§ظ†ظٹ
         const isAlreadyAdded = mod.items.some((it) => it.id === id && it.type === type);
         if (!isAlreadyAdded) {
           mod.items = [...mod.items, { id: id != null ? String(id) : undefined, type, title, weekId: mod.id ?? undefined, ...(lectureUrl ? { lectureUrl } : {}) }];
@@ -442,33 +469,41 @@ const title = `Week ${modules.length + 1}`;
                     className="bg-white dark:bg-zinc-900 rounded-2xl border border-gray-100 dark:border-zinc-800 shadow-sm overflow-hidden"
                   >
                     <div className="flex items-center gap-3 px-4 py-4 justify-between hover:bg-gray-50/50 dark:hover:bg-zinc-800/50 transition">
-                      <button
-                        type="button"
-                        onClick={() => toggleModule(idx)}
-                        className="flex-1 flex items-center gap-3 text-left"
-                      >
-                        {mod.expanded ? (
-                          <ChevronDown className="w-5 h-5 text-gray-400 shrink-0" />
-                        ) : (
-                          <ChevronRight className="w-5 h-5 text-gray-400 shrink-0" />
-                        )}
+                      <div className="flex-1 flex items-center gap-3 min-w-0">
+                        <button
+                          type="button"
+                          onClick={() => toggleModule(idx)}
+                          className="shrink-0 p-1 rounded hover:bg-gray-100 dark:hover:bg-zinc-800"
+                          aria-label={mod.expanded ? `Collapse ${mod.title}` : `Expand ${mod.title}`}
+                          aria-expanded={mod.expanded}
+                        >
+                          {mod.expanded ? (
+                            <ChevronDown className="w-5 h-5 text-gray-400" />
+                          ) : (
+                            <ChevronRight className="w-5 h-5 text-gray-400" />
+                          )}
+                        </button>
                         {editingModuleIndex === idx ? (
                           <input
                             type="text"
                             value={editingModuleTitle}
                             onChange={(e) => setEditingModuleTitle(e.target.value)}
-                            onClick={(e) => e.stopPropagation()}
-                            className="flex-1 px-2 py-1 rounded border border-[var(--primary-from)] focus:ring-2 focus:ring-[var(--primary-from)] font-semibold text-gray-900 dark:text-white dark:bg-zinc-800"
+                            className="flex-1 min-w-0 px-2 py-1 rounded border border-[var(--primary-from)] focus:ring-2 focus:ring-[var(--primary-from)] font-semibold text-gray-900 dark:text-white dark:bg-zinc-800"
+                            aria-label="Week title"
                             autoFocus
-                            maxLength={25}
+                            maxLength={WEEK_TITLE_MAX}
                           />
                         ) : (
-<span className="font-semibold text-gray-900 dark:text-white">
+                          <button
+                            type="button"
+                            onClick={() => toggleModule(idx)}
+                            className="flex-1 min-w-0 text-left font-semibold text-gray-900 dark:text-white truncate"
+                          >
                             {mod.title || `Week${idx + 1}`}
-                          </span>
+                          </button>
                         )}
-                      </button>
-                      <div className="flex gap-2">
+                      </div>
+                      <div className="flex gap-2 shrink-0">
                         {editingModuleIndex === idx ? (
                           <>
                             <button
@@ -480,7 +515,7 @@ const title = `Week ${modules.length + 1}`;
                             </button>
                             <button
                               type="button"
-                              onClick={() => handleSaveModuleTitle(idx)}
+                              onClick={() => void handleSaveModuleTitle(idx)}
                               className="px-2 py-1 text-xs font-medium text-white bg-primary rounded hover:bg-[var(--primary-dark)]"
                             >
                               Save
@@ -499,7 +534,7 @@ const title = `Week ${modules.length + 1}`;
                             <button
                               type="button"
                               onClick={() => handleDeleteModule(idx)}
-                              className="p-1.5 text-gray-400 hover:text-red-600"
+                              className="p-1.5 text-gray-400 hover:text-red-500"
                               aria-label="Delete module"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -564,15 +599,60 @@ const title = `Week ${modules.length + 1}`;
               </div>
 
               {/* Add Module button */}
-              <button
-                type="button"
-                onClick={handleAddModule}
-                disabled={loading}
-                className="mt-6 w-full flex items-center justify-center gap-2 py-4 rounded-2xl border-2 border-dashed border-gray-200 dark:border-zinc-800 text-gray-600 dark:text-gray-400 hover:border-[var(--primary-from)] hover:text-primary hover:bg-[var(--primary-from)]/5 transition disabled:opacity-50"
-              >
-                <Plus className="w-5 h-5" />
-                {loading ? 'Adding...' : 'Add Week'}
-              </button>
+              {!showAddWeekForm ? (
+                <button
+                  type="button"
+                  onClick={openAddWeekForm}
+                  disabled={loading}
+                  className="mt-6 w-full flex items-center justify-center gap-2 py-4 rounded-2xl border-2 border-dashed border-gray-200 dark:border-zinc-800 text-gray-600 dark:text-gray-400 hover:border-[var(--primary-from)] hover:text-primary hover:bg-[var(--primary-from)]/5 transition disabled:opacity-50"
+                >
+                  <Plus className="w-5 h-5" />
+                  Add Week
+                </button>
+              ) : (
+                <div className="mt-6 w-full rounded-2xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4">
+                  <label htmlFor="new-week-title" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Week title
+                  </label>
+                  <input
+                    id="new-week-title"
+                    type="text"
+                    value={newWeekTitle}
+                    onChange={(e) => {
+                      setNewWeekTitle(e.target.value);
+                      if (addWeekError) setAddWeekError(null);
+                    }}
+                    className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-[var(--primary-from)] focus:border-transparent"
+                    placeholder="Enter week title"
+                    maxLength={WEEK_TITLE_MAX}
+                    disabled={addingWeek}
+                  />
+                  <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                    {newWeekTitle.trim().length}/{WEEK_TITLE_MAX} characters (minimum {WEEK_TITLE_MIN})
+                  </p>
+                  {addWeekError && (
+                    <p className="mt-2 text-sm text-red-600" role="alert">{addWeekError}</p>
+                  )}
+                  <div className="mt-4 flex justify-end gap-3">
+                    <button
+                      type="button"
+                      onClick={closeAddWeekForm}
+                      disabled={addingWeek}
+                      className="px-4 py-2.5 rounded-xl border border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-zinc-800 disabled:opacity-50"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleAddModule()}
+                      disabled={addingWeek}
+                      className="px-4 py-2.5 rounded-xl bg-primary text-white text-sm font-medium hover:bg-[var(--primary-dark)] disabled:opacity-60"
+                    >
+                      {addingWeek ? 'Adding...' : 'Add Week'}
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {/* Bottom actions */}
               <div className="mt-8 flex justify-end gap-3">
@@ -666,3 +746,4 @@ const title = `Week ${modules.length + 1}`;
 };
 
 export default MentorshipContent;
+
