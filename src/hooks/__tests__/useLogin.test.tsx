@@ -440,7 +440,7 @@ describe('useLogin submit', () => {
     expect(navigateMock).not.toHaveBeenCalled();
   });
 
-  it('shows the exact generic message for ERR_INVALID_CREDENTIALS', async () => {
+  it('shows backend API message for ERR_INVALID_CREDENTIALS', async () => {
     loginUserMock.mockRejectedValue({
       response: { status: 401, data: { errorCode: 'ERR_INVALID_CREDENTIALS', message: 'Account is deleted' } },
     });
@@ -449,7 +449,7 @@ describe('useLogin submit', () => {
 
     await act(async () => { await submit(result); });
 
-    expect(result.current.authError).toBe('Invalid email or password.');
+    expect(result.current.authError).toBe('Account is deleted');
     expect(navigateMock).not.toHaveBeenCalled();
     expect(sendOtpMock).not.toHaveBeenCalled();
   });
