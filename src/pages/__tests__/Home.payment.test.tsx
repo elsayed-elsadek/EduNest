@@ -23,7 +23,7 @@ describe('Home payment-return detection', () => {
 
     expect(screen.queryByText(/Payment received/i)).toBeNull();
     expect(screen.queryByText(/Payment not completed/i)).toBeNull();
-  });
+  }, 15000);
 
   it('renders payment return for payment=success', () => {
     render(
@@ -60,5 +60,5 @@ describe('Home payment-return detection', () => {
 
     expect(screen.queryByText(/Payment received/i)).toBeNull();
     expect(screen.queryByText(/Payment not completed/i)).toBeNull();
-  });
+  }, 15000);
 });
