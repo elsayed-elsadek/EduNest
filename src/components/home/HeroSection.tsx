@@ -25,7 +25,7 @@ const HeroSection = memo(({ img }: { img: HomeImages }) => (
 
         <div className="mt-8 flex items-center justify-center xl:justify-center gap-4 flex-wrap">
           <Link
-            to="/register"
+            to="/register?role=mentor"
             className="px-5 py-2 blueBGColor text-white rounded-full font-medium transition-transform hover:scale-105 text-sm sm:text-base"
           >
             Become a mentor
