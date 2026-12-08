@@ -40,7 +40,7 @@ const EnrollMentorship = () => {
   // valid links into NaN and shows the invalid-id state.
   const normalizedId = (mentorshipId ?? '').trim();
   const hasValidId = normalizedId.length > 0;
-  const redirectedToLearningRef = useRef(false);
+  const redirectedForIdRef = useRef<string | null>(null);
 
   const enrollmentStatusQuery = useQuery({
     queryKey: mentorshipOverviewKeys.enrollmentStatus(normalizedId),
@@ -54,8 +54,8 @@ const EnrollMentorship = () => {
   const isEnrolled = enrollmentStatusQuery.data?.isEnrolled === true;
 
   useEffect(() => {
-    if (!hasValidId || !isEnrolled || redirectedToLearningRef.current) return;
-    redirectedToLearningRef.current = true;
+    if (!hasValidId || !isEnrolled || redirectedForIdRef.current === normalizedId) return;
+    redirectedForIdRef.current = normalizedId;
     navigate(`/student/learning/${normalizedId}`, { replace: true });
   }, [hasValidId, isEnrolled, navigate, normalizedId]);
 

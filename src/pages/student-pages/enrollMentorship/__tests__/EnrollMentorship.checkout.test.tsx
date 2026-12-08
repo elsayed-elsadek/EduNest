@@ -323,6 +323,11 @@ describe('EnrollMentorship checkout behavior', () => {
     renderEnrollPage();
     await act(async () => { await vi.advanceTimersByTimeAsync(0); });
     expect(screen.getByRole('button', { name: /confirm enrollment/i })).toBeInTheDocument();
+
+    expect(enrollmentStatusMock).toHaveBeenCalled();
+    expect(enrollmentStatusMock.mock.calls[0]?.[0]).toBe(MENTORSHIP_ID);
+    expect(typeof enrollmentStatusMock.mock.calls[0]?.[0]).toBe('string');
+
     submitJoin();
 
     expect(mutateMock).toHaveBeenCalledWith(MENTORSHIP_ID);
@@ -378,6 +383,57 @@ describe('EnrollMentorship checkout behavior', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(0); });
 
     expect(screen.getByRole('button', { name: /confirm enrollment/i })).toBeInTheDocument();
+  });
+
+  it('checks enrollment per mentorship ID (no cross-id reuse)', async () => {
+    const otherId = '11111111-2222-3333-4444-555555555555';
+    enrollmentStatusMock.mockImplementation(async (id: string) => {
+      if (id === MENTORSHIP_ID) return { isEnrolled: false, afterEnroll: null };
+      if (id === otherId) return { isEnrolled: true, afterEnroll: { id: otherId } };
+      return { isEnrolled: false, afterEnroll: null };
+    });
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+
+    const { unmount } = render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={[`/mentorships/${MENTORSHIP_ID}/enroll`]}>
+          <Routes>
+            <Route path="/mentorships/:mentorshipId/enroll" element={<EnrollMentorship />} />
+            <Route path="/student/learning/:mentorshipId" element={<div>Learning page</div>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(screen.getByRole('button', { name: /confirm enrollment/i })).toBeInTheDocument();
+    expect(screen.queryByText('Learning page')).not.toBeInTheDocument();
+    unmount();
+
+    const queryClient2 = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient2}>
+        <MemoryRouter initialEntries={[`/mentorships/${otherId}/enroll`]}>
+          <Routes>
+            <Route path="/mentorships/:mentorshipId/enroll" element={<EnrollMentorship />} />
+            <Route path="/student/learning/:mentorshipId" element={<div>Learning page other</div>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(screen.getByText('Learning page other')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /confirm enrollment/i })).not.toBeInTheDocument();
+    expect(enrollmentStatusMock).toHaveBeenCalledWith(MENTORSHIP_ID, expect.anything());
+    expect(enrollmentStatusMock).toHaveBeenCalledWith(otherId, expect.anything());
   });
 });
 
