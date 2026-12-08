@@ -1,8 +1,10 @@
 
 import { useState, useRef } from "react";
+import { useSearchParams } from "react-router-dom";
 import type { RegisterFormData, FormErrors, JoinAs } from "../types/auth";
 
 export const useRegisterForm = () => {
+  const [searchParams] = useSearchParams();
   const [formData, setFormData] = useState<RegisterFormData>({
     firstName: "",
     lastName: "",
@@ -15,7 +17,8 @@ export const useRegisterForm = () => {
 
   const [errors, setErrors] = useState<Partial<FormErrors>>({});
   const [loading, setLoading] = useState(false);
-  const [joinAs, setJoinAs] = useState<JoinAs>("student");
+  const initialRole = searchParams.get('role') ?? searchParams.get('as');
+  const [joinAs, setJoinAs] = useState<JoinAs>(initialRole === 'mentor' ? 'mentor' : 'student');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
