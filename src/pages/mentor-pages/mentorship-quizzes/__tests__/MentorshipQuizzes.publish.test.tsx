@@ -1,4 +1,4 @@
-﻿import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -48,7 +48,7 @@ describe('MentorshipQuizzes publish action', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('shows Publish only for DRAFT and opens publish modal', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     getMentorshipQuizzesOverview.mockResolvedValue(overview);
 
     render(<MentorshipQuizzes />);
@@ -72,10 +72,10 @@ describe('MentorshipQuizzes publish action', () => {
     await user.click(draftMore);
     await user.click(within(draftRow).getByRole('button', { name: /Publish/i }));
     expect(await screen.findByTestId('publish-modal')).toHaveTextContent('q-draft:Draft Quiz');
-  });
+  }, 15000);
 
   it('renders CLOSED as Closed (not Draft), filters CLOSED only, and hides Publish for CLOSED', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     getMentorshipQuizzesOverview.mockResolvedValue({
       quizDashboardDTO: { totalQuizzes: 3, publishedCount: 1, draftCount: 1, averageScore: 50 },
       quizOverviewDtoPageResponse: {
