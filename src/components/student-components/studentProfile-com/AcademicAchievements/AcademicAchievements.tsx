@@ -24,13 +24,15 @@ const AcademicAchievements: FC<AcademicAchievementsProps> = ({
     </div>
 
     {/* Pagination */}
-    <div className="mt-4">
-      <Pagination
-        currentPage={currentPage}
-        totalPages={totalPages}
-        onPageChange={onPageChange}
-      />
-    </div>
+    {badges.length > 0 && (
+      <div className="mt-4">
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={onPageChange}
+        />
+      </div>
+    )}
   </div>
 );
 
