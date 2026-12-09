@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -23,6 +24,7 @@ const {
   joinHookState,
   assignMock,
   redirectCalls,
+  enrollmentStatusMock,
 } = vi.hoisted(() => ({
   detailsMock: vi.fn(),
   mutateMock: vi.fn(),
@@ -48,10 +50,18 @@ const {
     storedMentorshipId: string | null;
     storageLength: number;
   }>,
+  enrollmentStatusMock: vi.fn(),
 }));
 
 vi.mock('../../../../services/student-roleService/mentorshipDetails.api', () => ({
   useMentorshipDetails: (...args: unknown[]) => detailsMock(...args),
+}));
+
+vi.mock('../../../../services/student-roleService/mentorshipOverview.api', () => ({
+  fetchMentorshipEnrollmentStatus: (...args: unknown[]) => enrollmentStatusMock(...args),
+  mentorshipOverviewKeys: {
+    enrollmentStatus: (mentorshipId: string) => ['mentorshipOverview', 'checkout-status', mentorshipId],
+  },
 }));
 
 vi.mock('../../../../services/student-roleService/enrollMentorship', () => ({
@@ -70,7 +80,7 @@ vi.mock('../../../../components/student-components/common/Footer/Footer', () => 
 }));
 
 vi.mock('../../../../components/common/LoadingSpinner', () => ({
-  default: () => null,
+  default: ({ message }: { message?: string }) => <div>{message ?? 'Loading...'}</div>,
 }));
 
 import EnrollMentorship from '../EnrollMentorship';
@@ -98,13 +108,20 @@ function mockDetails(finalPrice: number) {
 }
 
 function renderEnrollPage() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+
   return render(
-    <MemoryRouter initialEntries={[`/mentorships/${MENTORSHIP_ID}/enroll`]}>
-      <Routes>
-        <Route path="/mentorships/:mentorshipId/enroll" element={<EnrollMentorship />} />
-        <Route path="/student/learning/:mentorshipId" element={<div>Learning page</div>} />
-      </Routes>
-    </MemoryRouter>
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={[`/mentorships/${MENTORSHIP_ID}/enroll`]}>
+        <Routes>
+          <Route path="/mentorships/:mentorshipId/enroll" element={<EnrollMentorship />} />
+          <Route path="/student/learning/:mentorshipId" element={<div>Learning page</div>} />
+          <Route path="/student/learning" element={<div>My learning</div>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
   );
 }
 
@@ -139,6 +156,7 @@ beforeEach(() => {
   joinState.error = null;
   joinHookState.options = null;
   redirectCalls.length = 0;
+  enrollmentStatusMock.mockResolvedValue({ isEnrolled: false, afterEnroll: null });
 
   assignMock.mockImplementation((url: string) => {
     redirectCalls.push({
@@ -157,8 +175,10 @@ afterEach(() => {
 });
 
 describe('EnrollMentorship checkout behavior', () => {
-  it('persists the UUID before redirecting a paid mentorship and does not claim enrollment', () => {
+  it('persists the UUID before redirecting a paid mentorship and does not claim enrollment', async () => {
     renderEnrollPage();
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(screen.getByRole('button', { name: /confirm enrollment/i })).toBeInTheDocument();
 
     expect(joinHookState.options?.isPaid).toBe(true);
     submitJoin();
@@ -184,8 +204,10 @@ describe('EnrollMentorship checkout behavior', () => {
     expect(screen.queryByText('Learning page')).not.toBeInTheDocument();
   });
 
-  it('shows an error and does not redirect when a paid mentorship has no checkoutUrl', () => {
+  it('shows an error and does not redirect when a paid mentorship has no checkoutUrl', async () => {
     renderEnrollPage();
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(screen.getByRole('button', { name: /confirm enrollment/i })).toBeInTheDocument();
     submitJoin();
 
     resolveJoin({ kind: 'error', reason: 'paid-without-checkout-url' });
@@ -196,9 +218,11 @@ describe('EnrollMentorship checkout behavior', () => {
     expect(screen.queryByText('Enrollment Successful!')).not.toBeInTheDocument();
   });
 
-  it('keeps the previous success behavior for a free mentorship', () => {
+  it('keeps the previous success behavior for a free mentorship', async () => {
     mockDetails(0);
     renderEnrollPage();
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(screen.getByRole('button', { name: /confirm enrollment/i })).toBeInTheDocument();
 
     expect(joinHookState.options?.isPaid).toBe(false);
     submitJoin();
@@ -215,10 +239,12 @@ describe('EnrollMentorship checkout behavior', () => {
     expect(screen.getByText('Learning page')).toBeInTheDocument();
   });
 
-  it('preserves legacy direct enrollment when checkout is disabled', () => {
+  it('preserves legacy direct enrollment when checkout is disabled', async () => {
     // With STRIPE_ENABLED=false the hook returns direct-enroll even for a paid
     // mentorship; the page must not force a checkout redirect from cached price.
     renderEnrollPage();
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(screen.getByRole('button', { name: /confirm enrollment/i })).toBeInTheDocument();
     submitJoin();
     resolveJoin({ kind: 'direct-enroll' }, { message: 'joined' });
 
@@ -227,7 +253,7 @@ describe('EnrollMentorship checkout behavior', () => {
     expect(screen.getByRole('button', { name: /^enrolled$/i })).toBeDisabled();
   });
 
-  it('preserves existing handling for a non-409 join failure', () => {
+  it('preserves existing handling for a non-409 join failure', async () => {
     joinState.isError = true;
     joinState.error = {
       response: {
@@ -240,6 +266,7 @@ describe('EnrollMentorship checkout behavior', () => {
     };
 
     renderEnrollPage();
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
 
     expect(assignMock).not.toHaveBeenCalled();
     expect(window.sessionStorage.length).toBe(0);
@@ -248,8 +275,10 @@ describe('EnrollMentorship checkout behavior', () => {
     expect(screen.queryByText('Enrollment Successful!')).not.toBeInTheDocument();
   });
 
-  it('shows the normalized backend 409 message without enrollment or Stripe claims', () => {
+  it('shows the normalized backend 409 message without enrollment or Stripe claims', async () => {
     renderEnrollPage();
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(screen.getByRole('button', { name: /confirm enrollment/i })).toBeInTheDocument();
     submitJoin();
     expect(mutateMock).toHaveBeenCalledWith(MENTORSHIP_ID);
 
@@ -270,8 +299,10 @@ describe('EnrollMentorship checkout behavior', () => {
     expect(screen.getByRole('button', { name: /confirm enrollment/i })).toBeDisabled();
   });
 
-  it('shows pending-checkout wording verbatim but takes no automatic action', () => {
+  it('shows pending-checkout wording verbatim but takes no automatic action', async () => {
     renderEnrollPage();
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(screen.getByRole('button', { name: /confirm enrollment/i })).toBeInTheDocument();
     submitJoin();
 
     rejectJoin(409, {
@@ -287,9 +318,16 @@ describe('EnrollMentorship checkout behavior', () => {
     expect(mutateMock).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the UUID as a string in join calls and learning navigation', () => {
+  it('keeps the UUID as a string in join calls and learning navigation', async () => {
     mockDetails(0);
     renderEnrollPage();
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(screen.getByRole('button', { name: /confirm enrollment/i })).toBeInTheDocument();
+
+    expect(enrollmentStatusMock).toHaveBeenCalled();
+    expect(enrollmentStatusMock.mock.calls[0]?.[0]).toBe(MENTORSHIP_ID);
+    expect(typeof enrollmentStatusMock.mock.calls[0]?.[0]).toBe('string');
+
     submitJoin();
 
     expect(mutateMock).toHaveBeenCalledWith(MENTORSHIP_ID);
@@ -302,4 +340,100 @@ describe('EnrollMentorship checkout behavior', () => {
 
     expect(screen.getByText('Learning page')).toBeInTheDocument();
   });
+
+  it('redirects an already-enrolled student to learning and does not render payment CTA', async () => {
+    enrollmentStatusMock.mockResolvedValue({ isEnrolled: true, afterEnroll: { id: MENTORSHIP_ID } });
+
+    renderEnrollPage();
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+
+    expect(screen.getByText('Learning page')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /confirm enrollment/i })).not.toBeInTheDocument();
+    expect(screen.queryByText('Complete Enrollment')).not.toBeInTheDocument();
+    expect(mutateMock).not.toHaveBeenCalled();
+    expect(detailsMock).toHaveBeenCalledWith(MENTORSHIP_ID, false);
+  });
+
+  it('shows loading while enrollment status is being checked and hides payment CTA', () => {
+    enrollmentStatusMock.mockReturnValue(new Promise(() => {}));
+
+    renderEnrollPage();
+
+    expect(screen.getByText('Checking enrollment status...')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /confirm enrollment/i })).not.toBeInTheDocument();
+    expect(screen.queryByText('Complete Enrollment')).not.toBeInTheDocument();
+  });
+
+  it('shows safe error with retry when enrollment check fails and does not expose payment CTA', async () => {
+    enrollmentStatusMock.mockRejectedValueOnce({
+      response: { status: 500, data: { message: 'Status check failed' } },
+    });
+    enrollmentStatusMock.mockResolvedValueOnce({ isEnrolled: false, afterEnroll: null });
+
+    renderEnrollPage();
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+
+    expect(screen.getByText('Unable to verify enrollment status')).toBeInTheDocument();
+    expect(screen.getByText('Status check failed')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /confirm enrollment/i })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /try again/i }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+
+    expect(screen.getByRole('button', { name: /confirm enrollment/i })).toBeInTheDocument();
+  });
+
+  it('checks enrollment per mentorship ID (no cross-id reuse)', async () => {
+    const otherId = '11111111-2222-3333-4444-555555555555';
+    enrollmentStatusMock.mockImplementation(async (id: string) => {
+      if (id === MENTORSHIP_ID) return { isEnrolled: false, afterEnroll: null };
+      if (id === otherId) return { isEnrolled: true, afterEnroll: { id: otherId } };
+      return { isEnrolled: false, afterEnroll: null };
+    });
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+
+    const { unmount } = render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={[`/mentorships/${MENTORSHIP_ID}/enroll`]}>
+          <Routes>
+            <Route path="/mentorships/:mentorshipId/enroll" element={<EnrollMentorship />} />
+            <Route path="/student/learning/:mentorshipId" element={<div>Learning page</div>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(screen.getByRole('button', { name: /confirm enrollment/i })).toBeInTheDocument();
+    expect(screen.queryByText('Learning page')).not.toBeInTheDocument();
+    unmount();
+
+    const queryClient2 = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient2}>
+        <MemoryRouter initialEntries={[`/mentorships/${otherId}/enroll`]}>
+          <Routes>
+            <Route path="/mentorships/:mentorshipId/enroll" element={<EnrollMentorship />} />
+            <Route path="/student/learning/:mentorshipId" element={<div>Learning page other</div>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(screen.getByText('Learning page other')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /confirm enrollment/i })).not.toBeInTheDocument();
+    expect(enrollmentStatusMock).toHaveBeenCalledWith(MENTORSHIP_ID, expect.anything());
+    expect(enrollmentStatusMock).toHaveBeenCalledWith(otherId, expect.anything());
+  });
 });
+

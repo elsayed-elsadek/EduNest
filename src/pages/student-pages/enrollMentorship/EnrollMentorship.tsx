@@ -1,7 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, AlertTriangle, CheckCircle, GraduationCap, Loader2 } from 'lucide-react';
 import { useMentorshipDetails } from '../../../services/student-roleService/mentorshipDetails.api';
+import {
+  fetchMentorshipEnrollmentStatus,
+  mentorshipOverviewKeys,
+} from '../../../services/student-roleService/mentorshipOverview.api';
 import { useJoinMentorship } from '../../../services/student-roleService/enrollMentorship';
 import { parseApiError } from '../../../services/errors';
 import type { MentorshipDetails } from '../../../types/student-role-types/studentMentorshipTypes';
@@ -35,13 +40,34 @@ const EnrollMentorship = () => {
   // valid links into NaN and shows the invalid-id state.
   const normalizedId = (mentorshipId ?? '').trim();
   const hasValidId = normalizedId.length > 0;
+  const redirectedForIdRef = useRef<string | null>(null);
+
+  const enrollmentStatusQuery = useQuery({
+    queryKey: mentorshipOverviewKeys.enrollmentStatus(normalizedId),
+    queryFn: ({ signal }) => fetchMentorshipEnrollmentStatus(normalizedId, signal),
+    enabled: hasValidId,
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
+  });
+
+  const isEnrolled = enrollmentStatusQuery.data?.isEnrolled === true;
+
+  useEffect(() => {
+    if (!hasValidId || !isEnrolled || redirectedForIdRef.current === normalizedId) return;
+    redirectedForIdRef.current = normalizedId;
+    navigate(`/student/learning/${normalizedId}`, { replace: true });
+  }, [hasValidId, isEnrolled, navigate, normalizedId]);
 
   const {
     data: mentorship,
     isLoading: isDetailsLoading,
     isError: isDetailsError,
     error: detailsError,
-  } = useMentorshipDetails(normalizedId, hasValidId);
+  } = useMentorshipDetails(
+    normalizedId,
+    hasValidId && enrollmentStatusQuery.isSuccess && !isEnrolled
+  );
 
   const details = useMemo<MentorshipDetails | undefined>(
     () => mentorship as MentorshipDetails | undefined,
@@ -138,6 +164,64 @@ const EnrollMentorship = () => {
             </div>
           </div>
         </div>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (enrollmentStatusQuery.isPending) {
+    return (
+      <div className="min-h-screen bg-slate-50">
+        <Navbar />
+        <LoadingSpinner message="Checking enrollment status..." submessage="Please wait a moment" />
+        <Footer />
+      </div>
+    );
+  }
+
+  if (enrollmentStatusQuery.isError) {
+    return (
+      <div className="min-h-screen bg-slate-50">
+        <Navbar />
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12">
+          <div className="rounded-3xl border border-red-200 bg-red-50 p-6 text-red-700 shadow-sm">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="h-6 w-6 text-red-500 flex-shrink-0" />
+              <div>
+                <h2 className="text-lg font-semibold">Unable to verify enrollment status</h2>
+                <p className="mt-1 text-sm text-red-700">
+                  {parseApiError(enrollmentStatusQuery.error).message}
+                </p>
+                <div className="mt-4 flex items-center gap-4">
+                  <button
+                    type="button"
+                    onClick={() => { void enrollmentStatusQuery.refetch(); }}
+                    className="inline-flex items-center gap-2 text-sm font-semibold text-red-800 hover:underline"
+                  >
+                    Try again
+                  </button>
+                  <Link
+                    to="/mentorships"
+                    className="inline-flex items-center gap-2 text-sm font-medium text-red-800 hover:underline"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                    Back to Mentorships
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (isEnrolled) {
+    return (
+      <div className="min-h-screen bg-slate-50">
+        <Navbar />
+        <LoadingSpinner message="Redirecting to your learning page..." submessage="You are already enrolled" />
         <Footer />
       </div>
     );
