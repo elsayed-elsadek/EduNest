@@ -1,5 +1,5 @@
 
-import { type FC, useState, useMemo } from 'react';
+import { type FC, useState, useMemo, useEffect } from 'react';
 import { Mail } from 'lucide-react';
 import Navbar               from '../../../components/student-components/common/Navbar/Navbar';
 import ProfileHeader        from '../../../components/student-components/studentProfile-com/ProfileHeader/ProfileHeader';
@@ -52,18 +52,29 @@ const StudentProfile: FC = () => {
   const [badgePage, setBadgePage]     = useState(1);
   const [projectPage, setProjectPage] = useState(1);
 
-  const badgeTotalPages   = Math.ceil(badges.length / BADGES_PER_PAGE);
-  const projectTotalPages = Math.ceil(projects.length / PROJECTS_PER_PAGE);
+  const badgeTotalPages   = Math.max(1, Math.ceil(badges.length / BADGES_PER_PAGE));
+  const projectTotalPages = Math.max(1, Math.ceil(projects.length / PROJECTS_PER_PAGE));
+
+  useEffect(() => {
+    if (badgePage > badgeTotalPages) setBadgePage(badgeTotalPages);
+  }, [badgePage, badgeTotalPages]);
+
+  useEffect(() => {
+    if (projectPage > projectTotalPages) setProjectPage(projectTotalPages);
+  }, [projectPage, projectTotalPages]);
+
+  const safeBadgePage = Math.min(badgePage, badgeTotalPages);
+  const safeProjectPage = Math.min(projectPage, projectTotalPages);
 
   const paginatedBadges = useMemo(() => {
-    const s = (badgePage - 1) * BADGES_PER_PAGE;
+    const s = (safeBadgePage - 1) * BADGES_PER_PAGE;
     return badges.slice(s, s + BADGES_PER_PAGE);
-  }, [badgePage, badges]);
+  }, [safeBadgePage, badges]);
 
   const paginatedProjects = useMemo(() => {
-    const s = (projectPage - 1) * PROJECTS_PER_PAGE;
+    const s = (safeProjectPage - 1) * PROJECTS_PER_PAGE;
     return projects.slice(s, s + PROJECTS_PER_PAGE);
-  }, [projectPage, projects]);
+  }, [safeProjectPage, projects]);
 
   const handleSave = (updated: ProfileData) => {
     saveProfile(updated);
@@ -105,7 +116,7 @@ const StudentProfile: FC = () => {
                 {badges.length >= 0 && (
                   <AcademicAchievements
                     badges={paginatedBadges}
-                    currentPage={badgePage}
+                    currentPage={safeBadgePage}
                     totalPages={badgeTotalPages}
                     onPageChange={setBadgePage}
                   />
@@ -118,7 +129,7 @@ const StudentProfile: FC = () => {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
                   <ActiveProjects
                     projects={paginatedProjects}
-                    currentPage={projectPage}
+                    currentPage={safeProjectPage}
                     totalPages={projectTotalPages}
                     onPageChange={setProjectPage}
                   />
