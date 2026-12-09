@@ -3,6 +3,7 @@ import { ChevronDown, FileText, CheckCircle } from 'lucide-react';
 import ContentTypeBadge from '../../../../components/common/ContentTypeBadge';
 import type { Week } from '../../../../types/student-role-types/studentMentorshipTypes';
 import { Link } from 'react-router-dom';
+import { buildItemKey } from '../utils/itemKey';
 
 interface ContentSidebarProps {
   weeks: Week[];
@@ -11,8 +12,6 @@ interface ContentSidebarProps {
   selectedItemKey: string | null;
   onSelect: (wId: string, iId: string, type: string) => void;
 }
-
-const buildItemKey = (weekId: string, type: string, id: string) => `${weekId}-${type}-${id}`;
 
 const ContentSidebar = ({ 
   weeks, 

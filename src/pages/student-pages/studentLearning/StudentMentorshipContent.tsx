@@ -15,6 +15,7 @@ import ContentTypeBadge from '../../../components/common/ContentTypeBadge';
 import QuizSubmission from './components/QuizSubmission';
 import type { Week, WeekContent } from '../../../types/student-role-types/studentMentorshipTypes';
 import logger from '../../../utils/logger';
+import { buildItemKey, parseItemKey } from './utils/itemKey';
 
 const StudentMentorshipContent = () => {
   const { mentorshipId, weekId } = useParams<{ mentorshipId: string; weekId?: string }>();
@@ -33,17 +34,6 @@ const StudentMentorshipContent = () => {
   const [showIframe, setShowIframe] = useState(false);
   const [meetingUrl, setMeetingUrl] = useState<string>('');
   const [isJoining, setIsJoining] = useState(false);
-
-  const buildItemKey = (weekId: string, type: string, id: string) => `${weekId}-${type}-${id}`;
-
-  const parseItemKey = (itemKey: string) => {
-    const [weekIdStr, type, ...idParts] = itemKey.split('-');
-    if (!weekIdStr || !type || idParts.length === 0) return null;
-    const weekId = weekIdStr;
-    const id = idParts.join('-');
-    if (!weekId || !id) return null;
-    return { weekId, type, id };
-  };
 
   const handleJoinSession = async (sessionId: string) => {
     setIsJoining(true);
@@ -172,16 +162,10 @@ const StudentMentorshipContent = () => {
   const selectedItem = useMemo(() => {
     if (!selectedItemKey) return null;
     const parsedKey = parseItemKey(selectedItemKey);
-    if (parsedKey) {
-      const week = weeks.find((w) => w.weekId === parsedKey.weekId);
-      return week?.items.find((item) => item.type === parsedKey.type && item.id === parsedKey.id) ?? null;
-    }
+    if (!parsedKey) return null;
 
-    for (const week of weeks) {
-      const item = week.items.find(i => `${i.type}-${i.id}` === selectedItemKey);
-      if (item) return item;
-    }
-    return null;
+    const week = weeks.find((w) => w.weekId === parsedKey.weekId);
+    return week?.items.find((item) => item.type === parsedKey.type && item.id === parsedKey.id) ?? null;
   }, [weeks, selectedItemKey]);
 
   const [contentVisible, setContentVisible] = useState(true);
