@@ -54,7 +54,9 @@ const ContentSidebar = ({
           {weeks.map((week) => {
             const isActiveWeek = week.weekId === selectedWeekId;
             const isExpanded = isWeekExpanded(week.weekId);
-            const completedCount = week.items.filter(i => i.completed).length;
+            const totalCount = week.items.length;
+            const completedCount = week.items.filter((item) => item.completed).length;
+            const isCompleted = totalCount > 0 && completedCount === totalCount;
 
             return (
               <div key={week.weekId} className="mb-2 ">
@@ -71,21 +73,23 @@ const ContentSidebar = ({
                     {week.weekTitle}
                   </span>
                   <div className="flex items-center gap-2">
-                    <span
-                      className={`text-xs font-semibold px-2 py-1 rounded-full whitespace-nowrap ${
-                        completedCount === week.items.length
-                          ? 'bg-emerald-100 text-emerald-700'
-                          : completedCount === 0
-                            ? 'bg-slate-100 text-slate-600'
-                            : 'bg-sky-100 text-sky-700'
-                      }`}
-                      title={`${completedCount} of ${week.items.length} items completed`}
-                      aria-label={`${completedCount} of ${week.items.length} items completed`}
-                    >
-                      {completedCount === week.items.length
-                        ? 'Completed'
-                        : `${completedCount} of ${week.items.length} completed`}
-                    </span>
+                    {totalCount > 0 && (
+                      <span
+                        className={`text-xs font-semibold px-2 py-1 rounded-full whitespace-nowrap ${
+                          isCompleted
+                            ? 'bg-emerald-100 text-emerald-700'
+                            : completedCount === 0
+                              ? 'bg-slate-100 text-slate-600'
+                              : 'bg-sky-100 text-sky-700'
+                        }`}
+                        title={`${completedCount} of ${totalCount} items completed`}
+                        aria-label={`${completedCount} of ${totalCount} items completed`}
+                      >
+                        {isCompleted
+                          ? 'Completed'
+                          : `${completedCount} of ${totalCount} completed`}
+                      </span>
+                    )}
                     <ChevronDown 
                       className={`w-4 h-4 transition-transform duration-200 ${
                         isExpanded ? 'rotate-180' : ''
