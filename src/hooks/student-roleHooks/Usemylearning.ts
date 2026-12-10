@@ -112,6 +112,10 @@ function mapProject(p: ProjectSubmissionApi): ProjectSubmission {
 
 // ── Query keys 
 export const LEARNING_KEYS = {
+  /** Prefix shared by every MyLearning stats query, regardless of email. */
+  statsRoot:    ['my-learning-stats'] as const,
+  /** Prefix shared by every MyLearning list query, regardless of email/paging. */
+  mentorshipsRoot: ['my-learning-list'] as const,
   stats:        (email: string) =>
                   ['my-learning-stats', email] as const,
   mentorships:  (email: string, page: number, size: number) =>

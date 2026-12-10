@@ -11,6 +11,7 @@ import {
   JOIN_OUTCOME_MESSAGES,
   type JoinOutcome,
 } from './joinOutcome';
+import { LEARNING_KEYS } from '../../hooks/student-roleHooks/Usemylearning';
 
 // ------------------------------------------------------------------
 // API Function
@@ -81,7 +82,8 @@ export const useJoinMentorship = (options?: UseJoinMentorshipOptions) => {
       if (outcome.kind === 'direct-enroll') {
         toast.success(result.message || 'Mentorship joined successfully');
 
-        queryClient.invalidateQueries({ queryKey: ['my-learning'] });
+        queryClient.invalidateQueries({ queryKey: LEARNING_KEYS.statsRoot });
+        queryClient.invalidateQueries({ queryKey: LEARNING_KEYS.mentorshipsRoot });
         queryClient.invalidateQueries({ queryKey: ['student-profile'] });
         queryClient.invalidateQueries({ queryKey: ['mentorships'] });
       } else if (outcome.kind === 'error') {

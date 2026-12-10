@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { getBackendErrorMessage } from '../../../../services/student-roleService/apiResponseHelpers';
 import { getStudentProjectDetails, type StudentProjectDetails, submitProject } from '../../../../services/student-roleService/submitProject';
@@ -8,12 +9,16 @@ import ProjectSubmissionStatus from './components/ProjectSubmissionStatus';
 import ProjectSubmissionForm from './components/ProjectSubmissionForm';
 import logger from '../../../../utils/logger';
 import { validateUpload } from '../../../../utils/uploadValidation';
+import { invalidateLearningProgress } from '../utils/invalidateLearningProgress';
 
 interface ProjectSubmissionProps {
   projectId: string;
+  mentorshipId?: string | null;
+  weekId?: string | null;
 }
 
-const ProjectSubmission = ({ projectId }: ProjectSubmissionProps) => {
+const ProjectSubmission = ({ projectId, mentorshipId, weekId }: ProjectSubmissionProps) => {
+  const queryClient = useQueryClient();
   const [file, setFile] = useState<File | null>(null);
   const [fileUrl, setFileUrl] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -84,6 +89,7 @@ const ProjectSubmission = ({ projectId }: ProjectSubmissionProps) => {
       // Clear form after successful submit
       setFile(null);
       setFileUrl('');
+      invalidateLearningProgress(queryClient, { mentorshipId, weekId });
     } catch (error) {
       logger.error('Submission error:', error);
       const err = error as AxiosError<{ errorMessages?: { error?: string } }>;

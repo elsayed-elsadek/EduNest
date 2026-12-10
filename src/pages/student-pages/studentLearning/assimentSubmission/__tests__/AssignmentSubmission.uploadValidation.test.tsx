@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import AssignmentSubmission from '../AssignmentSubmission';
 
 const toastError = vi.fn();
@@ -35,7 +36,12 @@ describe('AssignmentSubmission upload validation', () => {
   });
 
   it('rejects invalid document and does not call submit API', async () => {
-    render(<AssignmentSubmission taskId={'1'} />);
+    const client = new QueryClient();
+    render(
+      <QueryClientProvider client={client}>
+        <AssignmentSubmission taskId={'1'} />
+      </QueryClientProvider>
+    );
     await screen.findByRole('heading', { name: /submit assignment/i });
 
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
@@ -47,7 +53,12 @@ describe('AssignmentSubmission upload validation', () => {
   });
 
   it('accepts valid document selection', async () => {
-    render(<AssignmentSubmission taskId={'1'} />);
+    const client = new QueryClient();
+    render(
+      <QueryClientProvider client={client}>
+        <AssignmentSubmission taskId={'1'} />
+      </QueryClientProvider>
+    );
     await screen.findByRole('heading', { name: /submit assignment/i });
 
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;

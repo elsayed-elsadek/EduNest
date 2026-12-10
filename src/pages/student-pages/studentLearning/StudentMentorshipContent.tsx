@@ -265,12 +265,30 @@ const StudentMentorshipContent = () => {
                   const itemType = selectedItem.type.toUpperCase();
                   
                   if (itemType === 'TASK' || itemType === 'ASSIGNMENT') {
-                    return <AssignmentSubmission taskId={selectedItem.id} />;
+                    return (
+                      <AssignmentSubmission
+                        taskId={selectedItem.id}
+                        mentorshipId={mentorshipId}
+                        weekId={selectedWeek.weekId}
+                      />
+                    );
                   } else if (itemType === 'PROJECT') {
-                    return <ProjectSubmission projectId={selectedItem.id} />;
+                    return (
+                      <ProjectSubmission
+                        projectId={selectedItem.id}
+                        mentorshipId={mentorshipId}
+                        weekId={selectedWeek.weekId}
+                      />
+                    );
                   }
                 else if (itemType === 'QUIZ') {
-                  return <QuizSubmission quizId={selectedItem.id} />;
+                  return (
+                    <QuizSubmission
+                      quizId={selectedItem.id}
+                      mentorshipId={mentorshipId}
+                      weekId={selectedWeek.weekId}
+                    />
+                  );
                 }
                   
                   else if (itemType.includes('LECTURE')) {

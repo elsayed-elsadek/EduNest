@@ -19,10 +19,12 @@ vi.mock('../../../config/env', () => ({
     return envState;
   },
   getAssetUrl: (value: string) => value,
+  IS_DEVELOPMENT: false,
 }));
 
 import { useJoinMentorship } from '../enrollMentorship';
 import { JOIN_CONFLICT_MESSAGE, JOIN_OUTCOME_MESSAGES } from '../joinOutcome';
+import { LEARNING_KEYS } from '../../../hooks/student-roleHooks/Usemylearning';
 
 function makeWrapper() {
   // The app's global mutation retry is 1; the mutation itself must override it.
@@ -104,7 +106,12 @@ describe('useJoinMentorship checkout decisions', () => {
 
     expect(onSuccess).toHaveBeenCalledWith({ kind: 'direct-enroll' }, { message: 'joined' });
     expect(toastMock.success).toHaveBeenCalledWith('joined');
-    expect(invalidateSpy).toHaveBeenCalledTimes(3);
+    expect(invalidateSpy).toHaveBeenCalledTimes(4);
+    // Both MyLearning queries must refresh: stats and the paginated list.
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: LEARNING_KEYS.statsRoot });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: LEARNING_KEYS.mentorshipsRoot });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['student-profile'] });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['mentorships'] });
   });
 
   it('does not redirect when Stripe is disabled but checkoutUrl is returned', async () => {
