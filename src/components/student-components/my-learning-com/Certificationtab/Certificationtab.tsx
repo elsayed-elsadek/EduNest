@@ -278,16 +278,18 @@ const CertificationTab: FC<CertificationTabProps> = ({
         <p className="text-sm text-gray-500 mt-1">A record of your academic milestones and professional masteries.</p>
       </div>
 
-      {/* Pagination bar — always visible */}
-      <div className="border-b border-gray-100 pb-3">
-        <PaginationBar
-          currentPage={currentPage}
-          totalPages={totalPages}
-          totalElements={totalElements}
-          pageSize={pageSize}
-          onPageChange={onPageChange}
-        />
-      </div>
+      {/* Pagination bar — only when certificates exist */}
+      {!loading && certificates.length > 0 && (
+        <div className="border-b border-gray-100 pb-3">
+          <PaginationBar
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalElements={totalElements}
+            pageSize={pageSize}
+            onPageChange={onPageChange}
+          />
+        </div>
+      )}
 
       {/* Loading */}
       {loading && (
