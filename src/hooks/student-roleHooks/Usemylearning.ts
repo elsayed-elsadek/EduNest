@@ -52,7 +52,7 @@ function mapMentorship(m: MentorshipApi): Mentorship {
       tasks: { done: m.submittedTasks,    total: m.totalTasks    },
       quiz:  { done: m.submittedQuizzes,  total: m.totalQuizzes  },
       proj:  { done: m.submittedProjects, total: m.totalProjects },
-      lect:  { done: 0,                   total: m.totalLectures },
+      lect:  { done: null,                total: m.totalLectures },
     },
   };
 }
@@ -112,6 +112,10 @@ function mapProject(p: ProjectSubmissionApi): ProjectSubmission {
 
 // ── Query keys 
 export const LEARNING_KEYS = {
+  /** Prefix shared by every MyLearning stats query, regardless of email. */
+  statsRoot:    ['my-learning-stats'] as const,
+  /** Prefix shared by every MyLearning list query, regardless of email/paging. */
+  mentorshipsRoot: ['my-learning-list'] as const,
   stats:        (email: string) =>
                   ['my-learning-stats', email] as const,
   mentorships:  (email: string, page: number, size: number) =>

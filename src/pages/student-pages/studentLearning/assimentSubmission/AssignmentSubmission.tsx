@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { getBackendErrorMessage } from '../../../../services/student-roleService/apiResponseHelpers';
 import { getStudentTaskDetails, type StudentTaskDetails, submitTask } from '../../../../services/student-roleService/submitTask';
@@ -8,12 +9,16 @@ import StudentSubmissionStatus from './StudentSubmissionStatus';
 import SubmissionForm from './SubmissionForm';
 import logger from '../../../../utils/logger';
 import { validateUpload } from '../../../../utils/uploadValidation';
+import { invalidateLearningProgress } from '../utils/invalidateLearningProgress';
 
 interface AssignmentSubmissionProps {
   taskId: string;
+  mentorshipId?: string | null;
+  weekId?: string | null;
 }
 
-const AssignmentSubmission = ({ taskId }: AssignmentSubmissionProps) => {
+const AssignmentSubmission = ({ taskId, mentorshipId, weekId }: AssignmentSubmissionProps) => {
+  const queryClient = useQueryClient();
   const [file, setFile] = useState<File | null>(null);
   const [fileUrl, setFileUrl] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -83,6 +88,7 @@ const AssignmentSubmission = ({ taskId }: AssignmentSubmissionProps) => {
       setFile(null);
       setFileUrl('');
       toast.success(result.message ?? 'Task submitted successfully!');
+      invalidateLearningProgress(queryClient, { mentorshipId, weekId });
     } catch (error) {
       logger.error('Submission error:', error);
       const err = error as AxiosError<{ errorMessages?: { error?: string } }>;

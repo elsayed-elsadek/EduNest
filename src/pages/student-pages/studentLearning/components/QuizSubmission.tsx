@@ -1,5 +1,6 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Clock, Play, ChevronRight, ChevronLeft,
   CheckCircle, AlertTriangle, Eye, Trophy, XCircle,
@@ -17,9 +18,12 @@ import type {
 import axios from 'axios';
 import { getBackendErrorMessage } from '../../../../services/student-roleService/apiResponseHelpers';
 import logger from '../../../../utils/logger';
+import { invalidateLearningProgress } from '../utils/invalidateLearningProgress';
 
 interface QuizSubmissionProps {
   quizId: string;
+  mentorshipId?: string | null;
+  weekId?: string | null;
 }
 
 type Stage =
@@ -88,7 +92,8 @@ function ScoreBadge({
   );
 }
 
-const QuizSubmission = ({ quizId }: QuizSubmissionProps) => {
+const QuizSubmission = ({ quizId, mentorshipId, weekId }: QuizSubmissionProps) => {
+  const queryClient = useQueryClient();
   const [stage, setStage] = useState<Stage>('loading');
   const [errorMsg, setErrorMsg] = useState('');
   const [quiz, setQuiz] = useState<Quiz | null>(null);
@@ -152,6 +157,7 @@ const QuizSubmission = ({ quizId }: QuizSubmissionProps) => {
           : (res.message ?? 'Quiz submitted!')
       );
       setStage('submitted');
+      invalidateLearningProgress(queryClient, { mentorshipId, weekId });
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
         const status = err.response?.status;
@@ -168,7 +174,7 @@ const QuizSubmission = ({ quizId }: QuizSubmissionProps) => {
       // ✅ Always release the lock - guaranteed to run
       submittingRef.current = false;
     }
-  }, [answers, quizId, stage]);
+  }, [answers, queryClient, quizId, stage, mentorshipId, weekId]);
 
   // ── Fetch quiz details on mount (NOT questions - lazy load) ────────────────
   useEffect(() => {

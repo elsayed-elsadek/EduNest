@@ -55,8 +55,21 @@ vi.mock('../components/LectureSection', () => ({
 }));
 
 vi.mock('../components/QuizSubmission', () => ({
-  default: ({ quizId }: { quizId: string }) => (
-    <div data-testid="quiz-renderer" data-id={quizId} />
+  default: ({
+    quizId,
+    mentorshipId,
+    weekId,
+  }: {
+    quizId: string;
+    mentorshipId?: string | null;
+    weekId?: string | null;
+  }) => (
+    <div
+      data-testid="quiz-renderer"
+      data-id={quizId}
+      data-mentorship-id={mentorshipId ?? ''}
+      data-week-id={weekId ?? ''}
+    />
   ),
 }));
 
@@ -67,14 +80,40 @@ vi.mock('../components/JoinLiveSession', () => ({
 }));
 
 vi.mock('../assimentSubmission/AssignmentSubmission', () => ({
-  default: ({ taskId }: { taskId: string }) => (
-    <div data-testid="assignment-renderer" data-id={taskId} />
+  default: ({
+    taskId,
+    mentorshipId,
+    weekId,
+  }: {
+    taskId: string;
+    mentorshipId?: string | null;
+    weekId?: string | null;
+  }) => (
+    <div
+      data-testid="assignment-renderer"
+      data-id={taskId}
+      data-mentorship-id={mentorshipId ?? ''}
+      data-week-id={weekId ?? ''}
+    />
   ),
 }));
 
 vi.mock('../projectSubmission/ProjectSubmission', () => ({
-  default: ({ projectId }: { projectId: string }) => (
-    <div data-testid="project-renderer" data-id={projectId} />
+  default: ({
+    projectId,
+    mentorshipId,
+    weekId,
+  }: {
+    projectId: string;
+    mentorshipId?: string | null;
+    weekId?: string | null;
+  }) => (
+    <div
+      data-testid="project-renderer"
+      data-id={projectId}
+      data-mentorship-id={mentorshipId ?? ''}
+      data-week-id={weekId ?? ''}
+    />
   ),
 }));
 
@@ -232,6 +271,14 @@ describe('StudentMentorshipContent UUID item selection', () => {
     expect(await screen.findByTestId('quiz-renderer')).toHaveAttribute(
       'data-id',
       QUIZ_ID,
+    );
+    expect(screen.getByTestId('quiz-renderer')).toHaveAttribute(
+      'data-mentorship-id',
+      MENTORSHIP_ID,
+    );
+    expect(screen.getByTestId('quiz-renderer')).toHaveAttribute(
+      'data-week-id',
+      WEEK_1_ID,
     );
     expect(screen.queryByText(PLACEHOLDER)).not.toBeInTheDocument();
   });
