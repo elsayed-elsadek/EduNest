@@ -48,7 +48,8 @@ export interface MentorshipStats {
   tasks: { done: number; total: number };
   quiz:  { done: number; total: number };
   proj:  { done: number; total: number };
-  lect:  { done: number; total: number };
+  /** `done` is null because the API provides only `totalLectures`. */
+  lect:  { done: number | null; total: number };
 }
 
 export interface Mentorship {

@@ -52,7 +52,7 @@ function mapMentorship(m: MentorshipApi): Mentorship {
       tasks: { done: m.submittedTasks,    total: m.totalTasks    },
       quiz:  { done: m.submittedQuizzes,  total: m.totalQuizzes  },
       proj:  { done: m.submittedProjects, total: m.totalProjects },
-      lect:  { done: 0,                   total: m.totalLectures },
+      lect:  { done: null,                total: m.totalLectures },
     },
   };
 }

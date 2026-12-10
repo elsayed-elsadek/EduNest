@@ -83,12 +83,23 @@ const MentorshipCard: FC<MentorshipCardProps> = ({ mentorship, onContinue }) => 
               { label: 'PROJ',  val: stats.proj  },
               { label: 'LECT',  val: stats.lect  },
             ] as const
-          ).map(({ label, val }) => (
-            <div key={label} className="flex flex-col items-center">
-              <span className="text-[9px] font-semibold tracking-wider text-gray-400 uppercase">{label}</span>
-              <span className="text-xs font-bold text-gray-700 mt-0.5">{val.done}/{val.total}</span>
-            </div>
-          ))}
+          ).map(({ label, val }) => {
+            const lectureCompletionUnavailable = label === 'LECT' && val.done === null;
+            const unavailableLabel = `Completed lecture count unavailable; ${val.total} lectures total`;
+
+            return (
+              <div key={label} className="flex flex-col items-center">
+                <span className="text-[9px] font-semibold tracking-wider text-gray-400 uppercase">{label}</span>
+                <span
+                  className="text-xs font-bold text-gray-700 mt-0.5"
+                  title={lectureCompletionUnavailable ? unavailableLabel : undefined}
+                  aria-label={lectureCompletionUnavailable ? unavailableLabel : undefined}
+                >
+                  {val.done === null ? '—' : val.done}/{val.total}
+                </span>
+              </div>
+            );
+          })}
         </div>
 
         {/* Footer Row */}
