@@ -12,6 +12,7 @@ import type {
   ActivityEvent,
   ActivityType,
   AdminUsersDashboardSummaryResponse,
+  AdminUsersByRoleResponse,
 } from '../../types/admin-role-types/admin-dash.types';
 
 export interface UserDetailsResponse {
@@ -179,6 +180,32 @@ export const useAdminUsersDashboard = (months = 6, page = 0, size = 10) => {
     queryFn:  () => fetchAdminUsersDashboard(months, page, size),
     staleTime: 5  * 60 * 1000,
     gcTime:    15 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+};
+
+export type AdminUsersRoleCountRole = 'MENTOR' | 'STUDENT';
+
+export const ADMIN_USERS_ROLE_COUNT_KEY = ['admin', 'users', 'role-count'] as const;
+
+const fetchAdminUsersRoleCount = async (roleName: AdminUsersRoleCountRole): Promise<number> => {
+  const { data } = await api.get<AdminUsersByRoleResponse>(
+    `api/v1/admin/users/role/${encodeURIComponent(roleName)}`,
+    { params: { page: 0, size: 1 } },
+  );
+  const totalElements = data?.apiResponse?.users?.totalElements;
+  if (typeof totalElements !== 'number' || !Number.isInteger(totalElements) || totalElements < 0) {
+    throw new Error(`Invalid totalElements for role ${roleName}`);
+  }
+  return totalElements;
+};
+
+export const useAdminUsersRoleCount = (roleName: AdminUsersRoleCountRole) => {
+  return useQuery({
+    queryKey: [...ADMIN_USERS_ROLE_COUNT_KEY, roleName],
+    queryFn: () => fetchAdminUsersRoleCount(roleName),
+    staleTime: 5 * 60 * 1000,
+    gcTime: 15 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
 };
