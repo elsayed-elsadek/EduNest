@@ -11,6 +11,12 @@ interface UserListProps {
   size: number;
   totalElements: number;
   totalPages: number;
+  mentorCount: number | undefined;
+  isMentorCountLoading: boolean;
+  isMentorCountError: boolean;
+  studentCount: number | undefined;
+  isStudentCountLoading: boolean;
+  isStudentCountError: boolean;
   onPageChange: (newPage: number) => void;
   onSendEmailClick?: (user: UserSummaryData) => void;
   onAssignBadgeClick?: (user: UserSummaryData) => void;
@@ -18,7 +24,19 @@ interface UserListProps {
   onRemoveBadgeClick?: (user: UserSummaryData) => void;
 }
 
-
+const formatRoleCount = (
+  label: 'Mentors' | 'Students',
+  count: number | undefined,
+  isLoading: boolean,
+  isError: boolean,
+) => {
+  if (isError) return `${label} (—)`;
+  if (isLoading) return `${label} (…)`;
+  if (typeof count !== 'number' || !Number.isInteger(count) || count < 0) {
+    return `${label} (—)`;
+  }
+  return `${label} (${count})`;
+};
 
 const UserList: React.FC<UserListProps> = ({
   users,
@@ -28,6 +46,12 @@ const UserList: React.FC<UserListProps> = ({
   size,
   totalElements,
   totalPages,
+  mentorCount,
+  isMentorCountLoading,
+  isMentorCountError,
+  studentCount,
+  isStudentCountLoading,
+  isStudentCountError,
   onPageChange,
   onSendEmailClick,
   onAssignBadgeClick,
@@ -83,10 +107,10 @@ const UserList: React.FC<UserListProps> = ({
               {f === 'All'
                 ? `All Users (${totalElements})`
                 : f === 'Mentors'
-                ? `Mentors (${users.filter(u => u.roleName === 'MENTOR').length})`
+                ? formatRoleCount('Mentors', mentorCount, isMentorCountLoading, isMentorCountError)
                 : f === 'Students'
-                ? `Students (${users.filter(u => u.roleName === 'STUDENT').length})`
-                : `Banned (${users.filter(u => !u.enabled).length})`}
+                ? formatRoleCount('Students', studentCount, isStudentCountLoading, isStudentCountError)
+                : 'Banned'}
             </button>
           ))}
         </div>

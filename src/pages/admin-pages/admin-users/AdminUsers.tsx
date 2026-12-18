@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   useAdminUsersDashboard,
+  useAdminUsersRoleCount,
   useAdminUserDetails,
   ADMIN_USER_DETAILS_KEY
 } from '../../../services/admin-role-service/Admindashboardservice';
@@ -49,6 +50,16 @@ const Users: React.FC = () => {
 
   // جلب البيانات من الـ API
   const { data, isLoading, isError } = useAdminUsersDashboard(months, page, size);
+  const {
+    data: totalMentors,
+    isLoading: isMentorsCountLoading,
+    isError: isMentorsCountError,
+  } = useAdminUsersRoleCount('MENTOR');
+  const {
+    data: totalStudents,
+    isLoading: isStudentsCountLoading,
+    isError: isStudentsCountError,
+  } = useAdminUsersRoleCount('STUDENT');
 
   const dashboardSummary = data?.apiResponse?.dashboardSummary;
   const monthlyUsers = dashboardSummary?.monthlyUsers || [];
@@ -420,6 +431,12 @@ const Users: React.FC = () => {
               size={size}
               totalElements={totalElements}
               totalPages={totalPages}
+              mentorCount={totalMentors}
+              isMentorCountLoading={isMentorsCountLoading}
+              isMentorCountError={isMentorsCountError}
+              studentCount={totalStudents}
+              isStudentCountLoading={isStudentsCountLoading}
+              isStudentCountError={isStudentsCountError}
               onPageChange={handlePageChange}
               onSendEmailClick={(user) => {
                 setSelectedUser(user);

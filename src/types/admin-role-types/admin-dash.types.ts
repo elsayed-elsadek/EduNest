@@ -81,6 +81,19 @@ export interface AdminUsersDashboardSummaryResponse {
   };
 }
 
+export interface AdminUsersByRoleResponse {
+  apiResponse: {
+    users: {
+      content: UserSummaryData[];
+      page: number;
+      size: number;
+      totalElements: number;
+      totalPages: number;
+    };
+    message: string;
+  };
+}
+
 // ────────────────────────────────── UI Types ──────────────────────────────────
 
 export interface StatCardData {
