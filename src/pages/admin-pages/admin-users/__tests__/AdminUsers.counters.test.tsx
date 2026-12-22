@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { UserSummaryData } from '../../../../types/admin-role-types/admin-dash.types';
 
@@ -71,7 +71,33 @@ type MockApiOptions = {
   totalStudents?: number;
   mentorResponse?: () => Promise<unknown>;
   studentResponse?: () => Promise<unknown>;
+  mainResponse?: (page: number) => Promise<unknown> | undefined;
 };
+
+function dashboardResponse(
+  users: UserSummaryData[],
+  page: number,
+  size: number,
+  totalUsers: number,
+) {
+  return {
+    data: {
+      apiResponse: {
+        dashboardSummary: {
+          monthlyUsers: [],
+          allUsersPaginated: {
+            content: users.slice(page * size, page * size + size),
+            page,
+            size,
+            totalElements: totalUsers,
+            totalPages: Math.ceil(totalUsers / size),
+          },
+        },
+        message: 'Admin dashboard summary retrieved successfully',
+      },
+    },
+  };
+}
 
 function roleResponse(roleName: string, totalElements: number) {
   return {
@@ -98,25 +124,13 @@ function mockApi(options: MockApiOptions = {}) {
     if (url === MAIN_URL) {
       const page = Number(config?.params?.page ?? 0);
       const size = Number(config?.params?.size ?? 4);
-      const content = users.slice(page * size, page * size + size);
 
-      return Promise.resolve({
-        data: {
-          apiResponse: {
-            dashboardSummary: {
-              monthlyUsers: [],
-              allUsersPaginated: {
-                content,
-                page,
-                size,
-                totalElements: totalUsers,
-                totalPages: Math.ceil(totalUsers / size),
-              },
-            },
-            message: 'Admin dashboard summary retrieved successfully',
-          },
-        },
-      });
+      const pendingMain = options.mainResponse?.(page);
+      if (pendingMain) {
+        return pendingMain;
+      }
+
+      return Promise.resolve(dashboardResponse(users, page, size, totalUsers));
     }
 
     if (url === MENTOR_URL) {
@@ -137,7 +151,12 @@ function mockApi(options: MockApiOptions = {}) {
 
 function renderPage() {
   const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
+    defaultOptions: {
+      queries: {
+        retry: false,
+        placeholderData: (previousData: unknown) => previousData,
+      },
+    },
   });
 
   return render(
@@ -177,10 +196,28 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
+const originalInnerWidth = window.innerWidth;
+
+function setViewportWidth(width: number) {
+  Object.defineProperty(window, 'innerWidth', {
+    configurable: true,
+    writable: true,
+    value: width,
+  });
+}
+
+function selectedHeadings(name: string) {
+  return screen.queryAllByRole('heading', { level: 2, name });
+}
+
 describe('AdminUsers global counters', { timeout: 30000 }, () => {
   beforeEach(() => {
     getMock.mockReset();
     mockApi();
+  });
+
+  afterEach(() => {
+    setViewportWidth(originalInnerWidth);
   });
 
   it('shows global counters on every page and does not repeat role requests during pagination', async () => {
@@ -235,6 +272,133 @@ describe('AdminUsers global counters', { timeout: 30000 }, () => {
     expect(callsFor(STUDENT_URL)).toHaveLength(1);
     expect(getMock).toHaveBeenCalledWith(MAIN_URL, {
       params: { months: 6, page: 4, size: 4 },
+    });
+  });
+
+  it('resets pagination to page 0 when the main tab or dropdown filters change', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await screen.findByRole('button', { name: 'All Users (17)' });
+    await screen.findAllByText('User0 Test');
+
+    const goToLastPage = async () => {
+      for (let nextPage = 1; nextPage <= 4; nextPage += 1) {
+        await user.click(getPaginationButtons().next);
+        const start = nextPage * 4 + 1;
+        const end = Math.min((nextPage + 1) * 4, 17);
+        await screen.findByText(
+          new RegExp(`Showing ${start}-${end} of 17 users`),
+        );
+      }
+      expect(screen.getByText(/Showing 17-17 of 17 users/)).toBeInTheDocument();
+    };
+
+    // The last page only contains User16 (a student), so filtering by mentors
+    // must reset to page 0 instead of showing an empty table.
+    await goToLastPage();
+    await user.click(screen.getByRole('button', { name: 'Mentors (9)' }));
+
+    await screen.findByText(/Showing 1-4 of 17 users/);
+    expect(screen.getAllByText('User0 Test').length).toBeGreaterThan(0);
+    expect(screen.queryByText('User16 Test')).not.toBeInTheDocument();
+
+    // The role dropdown also resets pagination.
+    await goToLastPage();
+    const roleSelect = screen.getByDisplayValue('All Roles');
+    await user.selectOptions(roleSelect, 'MENTOR');
+
+    await screen.findByText(/Showing 1-4 of 17 users/);
+    expect(screen.getAllByText('User0 Test').length).toBeGreaterThan(0);
+    expect(screen.queryByText('User16 Test')).not.toBeInTheDocument();
+
+    // The status dropdown also resets pagination.
+    await user.selectOptions(roleSelect, 'All');
+    await user.click(screen.getByRole('button', { name: 'All Users (17)' }));
+    await goToLastPage();
+    await user.selectOptions(screen.getByDisplayValue('Any Status'), 'Inactive');
+
+    await screen.findByText(/Showing 1-4 of 17 users/);
+    expect(screen.getAllByText('User1 Test').length).toBeGreaterThan(0);
+    expect(screen.queryByText('User16 Test')).not.toBeInTheDocument();
+  });
+
+  it('keeps the selected user in sync with the current page on desktop', async () => {
+    setViewportWidth(1400);
+    const user = userEvent.setup();
+    renderPage();
+
+    await screen.findAllByText('User0 Test');
+    await waitFor(() => {
+      expect(selectedHeadings('User0 Test').length).toBeGreaterThan(0);
+    });
+
+    await user.click(getPaginationButtons().next);
+    await screen.findAllByText('User4 Test');
+
+    await waitFor(() => {
+      expect(selectedHeadings('User4 Test').length).toBeGreaterThan(0);
+    });
+    expect(selectedHeadings('User0 Test')).toHaveLength(0);
+
+    await user.click(getPaginationButtons().next);
+    await screen.findAllByText('User8 Test');
+
+    await waitFor(() => {
+      expect(selectedHeadings('User8 Test').length).toBeGreaterThan(0);
+    });
+    expect(selectedHeadings('User4 Test')).toHaveLength(0);
+  });
+
+  it('clears a stale mobile selection when the current page changes', async () => {
+    setViewportWidth(1000);
+    const user = userEvent.setup();
+    renderPage();
+
+    await screen.findAllByText('User1 Test');
+    expect(selectedHeadings('User1 Test')).toHaveLength(0);
+
+    await user.click(screen.getAllByText('User1 Test')[0]);
+    await waitFor(() => {
+      expect(selectedHeadings('User1 Test').length).toBeGreaterThan(0);
+    });
+
+    await user.click(getPaginationButtons().next);
+    await screen.findAllByText('User4 Test');
+
+    await waitFor(() => {
+      expect(selectedHeadings('User1 Test')).toHaveLength(0);
+    });
+    expect(selectedHeadings('User4 Test')).toHaveLength(0);
+  });
+
+  it('disables the pager and keeps the range visible while a page request is pending', async () => {
+    const pendingPage = deferred<unknown>();
+    mockApi({
+      mainResponse: (requestedPage) =>
+        requestedPage === 1 ? pendingPage.promise : undefined,
+    });
+    const user = userEvent.setup();
+    renderPage();
+
+    await screen.findAllByText('User0 Test');
+    expect(getPaginationButtons().next).toBeEnabled();
+
+    await user.click(getPaginationButtons().next);
+
+    await waitFor(() => {
+      expect(getPaginationButtons().next).toBeDisabled();
+      expect(getPaginationButtons().previous).toBeDisabled();
+    });
+    expect(screen.getByText(/Showing 5-8 of 17 users/)).toBeInTheDocument();
+
+    await act(async () => {
+      pendingPage.resolve(dashboardResponse(allUsers, 1, 4, 17));
+    });
+
+    await screen.findAllByText('User4 Test');
+    await waitFor(() => {
+      expect(getPaginationButtons().next).toBeEnabled();
     });
   });
 

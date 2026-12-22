@@ -49,7 +49,7 @@ const Users: React.FC = () => {
   const queryClient = useQueryClient();
 
   // جلب البيانات من الـ API
-  const { data, isLoading, isError } = useAdminUsersDashboard(months, page, size);
+  const { data, isLoading, isFetching, isError } = useAdminUsersDashboard(months, page, size);
   const {
     data: totalMentors,
     isLoading: isMentorsCountLoading,
@@ -69,13 +69,30 @@ const Users: React.FC = () => {
   const totalElements = allUsersPaginated?.totalElements || 0;
   const totalPages = allUsersPaginated?.totalPages || 1;
 
-  // تعيين أول مستخدم بشكل تلقائي فقط للشاشات الكبيرة جداً (Desktop XL)
+  // مزامنة المستخدم المحدد مع الصفحة الحالية:
+  // - على الشاشات الكبيرة جداً (Desktop XL) يتم اختيار أول مستخدم في الصفحة.
+  // - على الشاشات الأصغر يتم إغلاق التفاصيل إذا لم يعد المستخدم المحدد ضمن الصفحة.
   useEffect(() => {
-    if (!selectedUser && users.length > 0) {
-      const isLargeDesktop = window.innerWidth >= 1280; // xl breakpoint
-      if (isLargeDesktop) {
-        setSelectedUser(users[0]);
+    if (users.length === 0) {
+      if (selectedUser) {
+        setSelectedUser(null);
       }
+      return;
+    }
+
+    const selectedIsOnCurrentPage = selectedUser
+      ? users.some((user) => user.id === selectedUser.id)
+      : false;
+
+    if (selectedIsOnCurrentPage) {
+      return;
+    }
+
+    const isLargeDesktop = window.innerWidth >= 1280; // xl breakpoint
+    if (isLargeDesktop) {
+      setSelectedUser(users[0]);
+    } else if (selectedUser) {
+      setSelectedUser(null);
     }
   }, [users, selectedUser]);
 
@@ -431,6 +448,7 @@ const Users: React.FC = () => {
               size={size}
               totalElements={totalElements}
               totalPages={totalPages}
+              isPageLoading={isFetching}
               mentorCount={totalMentors}
               isMentorCountLoading={isMentorsCountLoading}
               isMentorCountError={isMentorsCountError}

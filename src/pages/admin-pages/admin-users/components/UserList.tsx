@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import type { UserSummaryData } from '../../../../types/admin-role-types/admin-dash.types';
-import { Mail, Award, MoreHorizontal, ChevronLeft, ChevronRight, ChevronDown, Eye, Trash2 } from 'lucide-react';
+import { Mail, Award, MoreHorizontal, ChevronLeft, ChevronRight, ChevronDown, Eye, Trash2, Loader2 } from 'lucide-react';
 import { getAssetUrl } from '../../../../config/env';
 
 interface UserListProps {
@@ -11,6 +11,7 @@ interface UserListProps {
   size: number;
   totalElements: number;
   totalPages: number;
+  isPageLoading: boolean;
   mentorCount: number | undefined;
   isMentorCountLoading: boolean;
   isMentorCountError: boolean;
@@ -46,6 +47,7 @@ const UserList: React.FC<UserListProps> = ({
   size,
   totalElements,
   totalPages,
+  isPageLoading,
   mentorCount,
   isMentorCountLoading,
   isMentorCountError,
@@ -64,6 +66,12 @@ const UserList: React.FC<UserListProps> = ({
   const [roleFilter, setRoleFilter] = useState<'All' | 'MENTOR' | 'STUDENT'>('All');
   const [statusFilter, setStatusFilter] = useState<'Any' | 'Active' | 'Inactive'>('Any');
   const [activeMenuUserId, setActiveMenuUserId] = useState<string | null>(null);
+
+  const resetPage = () => {
+    if (page !== 0) {
+      onPageChange(0);
+    }
+  };
 
   useEffect(() => {
     const handleClickOutside = () => {
@@ -98,7 +106,12 @@ const UserList: React.FC<UserListProps> = ({
           {(['All', 'Mentors', 'Students', 'Banned'] as const).map(f => (
             <button
               key={f}
-              onClick={() => setMainFilter(f)}
+              onClick={() => {
+                if (mainFilter !== f) {
+                  setMainFilter(f);
+                  resetPage();
+                }
+              }}
               className={`px-4 py-2 rounded-full font-semibold text-sm transition-colors ${mainFilter === f
                 ? 'bg-primary-50 text-primary-500'
                 : 'text-slate-600 hover:bg-slate-50'
@@ -119,7 +132,10 @@ const UserList: React.FC<UserListProps> = ({
           <div className="relative flex-1 sm:flex-none min-w-[120px]">
             <select
               value={roleFilter}
-              onChange={(e) => setRoleFilter(e.target.value as 'All' | 'MENTOR' | 'STUDENT')}
+              onChange={(e) => {
+                setRoleFilter(e.target.value as 'All' | 'MENTOR' | 'STUDENT');
+                resetPage();
+              }}
               className="w-full px-4 py-1.5 border border-slate-200 rounded-lg text-slate-600 font-semibold text-xs hover:bg-slate-50 cursor-pointer outline-none appearance-none bg-white pr-8"
             >
               <option value="All">All Roles</option>
@@ -132,7 +148,10 @@ const UserList: React.FC<UserListProps> = ({
           <div className="relative flex-1 sm:flex-none min-w-[120px]">
             <select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as 'Any' | 'Active' | 'Inactive')}
+              onChange={(e) => {
+                setStatusFilter(e.target.value as 'Any' | 'Active' | 'Inactive');
+                resetPage();
+              }}
               className="w-full px-4 py-1.5 border border-slate-200 rounded-lg text-slate-600 font-semibold text-xs hover:bg-slate-50 cursor-pointer outline-none appearance-none bg-white pr-8"
             >
               <option value="Any">Any Status</option>
@@ -155,7 +174,12 @@ const UserList: React.FC<UserListProps> = ({
         </div>
 
         {/* عرض خلايا الـ allUsersPaginated مباشرة بالأسفل هنا */}
-        <div className="flex-1 overflow-auto">
+        <div className="relative flex-1 overflow-auto">
+          {isPageLoading && (
+            <div className="absolute inset-0 z-20 bg-white/60 backdrop-blur-[1px] flex items-start justify-center pt-10">
+              <Loader2 size={22} className="animate-spin text-primary-500" />
+            </div>
+          )}
           {filteredUsers.length > 0 ? (
             filteredUsers.map((user) => (
               <div
@@ -422,20 +446,21 @@ const UserList: React.FC<UserListProps> = ({
 
         {/* Pagination Section */}
         <div className="p-4 border-t border-slate-100 flex items-center justify-between text-sm text-slate-500 bg-slate-50/30">
-          <span>
+          <span className="flex items-center gap-2">
             Showing {totalElements === 0 ? 0 : page * size + 1}-{Math.min((page + 1) * size, totalElements)} of {totalElements} users
+            {isPageLoading && <Loader2 size={14} className="animate-spin text-primary-500" />}
           </span>
           <div className="flex gap-2">
             <button
               onClick={() => onPageChange(page - 1)}
-              disabled={page === 0}
+              disabled={isPageLoading || page === 0}
               className="p-2 border border-slate-200 rounded-lg hover:bg-white disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors bg-white shadow-sm"
             >
               <ChevronLeft size={16} />
             </button>
             <button
               onClick={() => onPageChange(page + 1)}
-              disabled={page >= totalPages - 1}
+              disabled={isPageLoading || page >= totalPages - 1}
               className="p-2 border border-slate-200 rounded-lg hover:bg-white disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors bg-white shadow-sm"
             >
               <ChevronRight size={16} />
