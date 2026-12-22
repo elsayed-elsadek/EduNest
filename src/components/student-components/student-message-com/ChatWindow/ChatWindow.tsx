@@ -37,6 +37,7 @@ const ChatWindow: FC<ChatWindowProps> = ({
   unavailable = false,
 }) => {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const editTextareaRef = useRef<HTMLTextAreaElement>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingContent, setEditingContent] = useState('');
 
@@ -44,6 +45,10 @@ const ChatWindow: FC<ChatWindowProps> = ({
     const el = scrollAreaRef.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages]);
+
+  useEffect(() => {
+    if (editingId) editTextareaRef.current?.focus();
+  }, [editingId]);
 
   useEffect(() => {
     setEditingId(null);
@@ -119,6 +124,7 @@ const ChatWindow: FC<ChatWindowProps> = ({
                 <div key={message.id} className={`flex ${own ? 'justify-end' : 'justify-start'} mb-2`}>
                   <div className="w-full max-w-xs md:max-w-md">
                     <textarea
+                      ref={editTextareaRef}
                       value={editingContent}
                       onChange={(e) => setEditingContent(e.target.value)}
                       onKeyDown={(e) => {
@@ -127,7 +133,6 @@ const ChatWindow: FC<ChatWindowProps> = ({
                       }}
                       className="w-full px-3 py-2 text-sm rounded-xl border border-[#0c2d48] focus:outline-none resize-none bg-white"
                       rows={2}
-                      autoFocus
                     />
                     <div className="flex gap-2 mt-1 justify-end">
                       <button onClick={handleEditCancel}

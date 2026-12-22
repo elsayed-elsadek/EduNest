@@ -134,8 +134,9 @@ export const EditProjectModal: React.FC<EditProjectModalProps> = ({ project, isO
         <form onSubmit={handleSubmit} className="overflow-y-auto p-6 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-1">Title</label>
+              <label htmlFor="edit-project-title" className="block text-sm font-medium text-gray-700 mb-1">Title</label>
               <input 
+                id="edit-project-title"
                 required 
                 type="text" 
                 name="title" 
@@ -147,21 +148,22 @@ export const EditProjectModal: React.FC<EditProjectModalProps> = ({ project, isO
             </div>
             
             <div className="col-span-2 md:col-span-1">
-              <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
-              <select name="status" value={formData.status} onChange={handleChange} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary outline-none bg-white">
+              <label htmlFor="edit-project-status" className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+              <select id="edit-project-status" name="status" value={formData.status} onChange={handleChange} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary outline-none bg-white">
                 <option value="DRAFT">Draft</option>
                 <option value="PUBLISHED">Published</option>
               </select>
             </div>
             
             <div className="col-span-2 md:col-span-1">
-              <label className="block text-sm font-medium text-gray-700 mb-1">Points</label>
-              <input required type="number" name="points" value={formData.points} onChange={handleChange} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary outline-none" />
+              <label htmlFor="edit-project-points" className="block text-sm font-medium text-gray-700 mb-1">Points</label>
+              <input id="edit-project-points" required type="number" name="points" value={formData.points} onChange={handleChange} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary outline-none" />
             </div>
 
             <div className="col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-1">Goal</label>
+              <label htmlFor="edit-project-goal" className="block text-sm font-medium text-gray-700 mb-1">Goal</label>
               <input 
+                id="edit-project-goal"
                 type="text" 
                 name="goal" 
                 value={formData.goal} 
@@ -171,8 +173,9 @@ export const EditProjectModal: React.FC<EditProjectModalProps> = ({ project, isO
             </div>
 
             <div className="col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-1">Brief Content</label>
+              <label htmlFor="edit-project-brief" className="block text-sm font-medium text-gray-700 mb-1">Brief Content</label>
               <textarea 
+                id="edit-project-brief"
                 name="brief" 
                 value={formData.brief} 
                 onChange={handleChange} 
@@ -182,24 +185,24 @@ export const EditProjectModal: React.FC<EditProjectModalProps> = ({ project, isO
             </div>
 
             <div className="col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-1">Description URL</label>
-              <input type="url" name="descriptionUrl" value={formData.descriptionUrl} onChange={handleChange} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary outline-none" placeholder="https://" />
+              <label htmlFor="edit-project-description-url" className="block text-sm font-medium text-gray-700 mb-1">Description URL</label>
+              <input id="edit-project-description-url" type="url" name="descriptionUrl" value={formData.descriptionUrl} onChange={handleChange} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary outline-none" placeholder="https://" />
             </div>
             
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Start At</label>
-              <input required type="datetime-local" name="startAt" value={formData.startAt} onChange={handleChange} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary outline-none" />
+              <label htmlFor="edit-project-start-at" className="block text-sm font-medium text-gray-700 mb-1">Start At</label>
+              <input id="edit-project-start-at" required type="datetime-local" name="startAt" value={formData.startAt} onChange={handleChange} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary outline-none" />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">End At</label>
-              <input required type="datetime-local" name="endAt" value={formData.endAt} onChange={handleChange} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary outline-none" />
+              <label htmlFor="edit-project-end-at" className="block text-sm font-medium text-gray-700 mb-1">End At</label>
+              <input id="edit-project-end-at" required type="datetime-local" name="endAt" value={formData.endAt} onChange={handleChange} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary outline-none" />
             </div>
 
             <div className="col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <span className="block text-sm font-medium text-gray-700 mb-1">
                 Attachment File <span className="text-gray-400 font-normal">(Optional)</span>
-              </label>
+              </span>
               <div className={`mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-dashed rounded-lg transition-all ${
                 file ? 'border-[var(--primary-500)] bg-[var(--primary-500)]/5' : 'border-gray-300 bg-white'
               }`}>

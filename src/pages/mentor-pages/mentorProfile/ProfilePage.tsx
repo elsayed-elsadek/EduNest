@@ -1,7 +1,7 @@
 
 
 import type { FC, ChangeEvent } from 'react';
-import { useState, useRef } from 'react';
+import { useState, useRef, useId } from 'react';
 import { X, Camera, Edit, User } from 'lucide-react';
 import DashLayout from '../../../components/layout/Dash-layout';
 import ProfileSection from '../../../components/mentor-components/mentor-profile-com/ProfileSection';
@@ -53,18 +53,21 @@ interface FieldProps {
   placeholder?: string;
 }
 
-const Field: FC<FieldProps> = ({ label, value, onChange, type = 'text', placeholder }) => (
-  <div>
-    <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5">{label}</label>
-    {type === 'textarea' ? (
-      <textarea rows={4} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder}
-        className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0f5e8b] resize-none" />
-    ) : (
-      <input type={type} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder}
-        className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0f5e8b]" />
-    )}
-  </div>
-);
+const Field: FC<FieldProps> = ({ label, value, onChange, type = 'text', placeholder }) => {
+  const inputId = useId();
+  return (
+    <div>
+      <label htmlFor={inputId} className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5">{label}</label>
+      {type === 'textarea' ? (
+        <textarea id={inputId} rows={4} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder}
+          className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0f5e8b] resize-none" />
+      ) : (
+        <input id={inputId} type={type} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder}
+          className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0f5e8b]" />
+      )}
+    </div>
+  );
+};
 
 // ensure URL has a protocol
 const ensureHttps = (url?: string): string => {
@@ -172,8 +175,12 @@ const ProfilePage: FC = () => {
 
               <div className="flex items-center gap-6 p-6 border border-gray-100 rounded-2xl relative">
                 {/* Avatar with camera overlay */}
-                <div className="relative shrink-0 group cursor-pointer"
-                  onClick={() => imageInputRef.current?.click()}>
+                <button
+                  type="button"
+                  aria-label="Change profile photo"
+                  className="relative shrink-0 group cursor-pointer"
+                  onClick={() => imageInputRef.current?.click()}
+                >
                   <div className="w-24 h-24 rounded-2xl border-2 border-yellow-400 overflow-hidden bg-gray-100">
                     {profile?.avatar ? (
                       <img src={profile.avatar} alt="avatar"
@@ -195,7 +202,7 @@ const ProfilePage: FC = () => {
                       <div className="w-5 h-5 border-2 border-[#0f5e8b] border-t-transparent rounded-full animate-spin" />
                     </div>
                   )}
-                </div>
+                </button>
 
                 {/* Name & title */}
                 <div className="flex-1 min-w-0">
@@ -223,23 +230,23 @@ const ProfilePage: FC = () => {
               <ProfileSection title="Personal Information" onEdit={() => openEdit('personal')}>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-y-6 gap-x-12">
                   <div>
-                    <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">First Name</label>
+                    <span className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">First Name</span>
                     <p className="text-sm font-bold text-gray-900">{profile?.firstName || '—'}</p>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Last Name</label>
+                    <span className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Last Name</span>
                     <p className="text-sm font-bold text-gray-900">{profile?.lastName || '—'}</p>
                   </div>
                   <div className="md:col-span-2">
-                    <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Email Address</label>
+                    <span className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Email Address</span>
                     <p className="text-sm font-bold text-gray-900">{profile?.email || '—'}</p>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Job Title</label>
+                    <span className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Job Title</span>
                     <p className="text-sm font-bold text-gray-900">{profile?.title || '—'}</p>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Experience</label>
+                    <span className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Experience</span>
                     <p className="text-sm font-bold text-gray-900">{profile?.experience || '—'}</p>
                   </div>
                 </div>
@@ -256,7 +263,7 @@ const ProfilePage: FC = () => {
               <ProfileSection title="Links" onEdit={() => openEdit('links')}>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <div>
-                    <label className="block text-[11px] font-bold text-gray-400 mb-2">LinkedIn</label>
+                    <span className="block text-[11px] font-bold text-gray-400 mb-2">LinkedIn</span>
                     {profile?.links?.linkedin
                       ? <a href={isSafeExternalUrl(ensureHttps(profile.links.linkedin)) ? ensureHttps(profile.links.linkedin) : undefined} target="_blank" rel="noopener noreferrer"
                         className="text-sm text-[#0f5e8b] font-medium break-all hover:underline">
@@ -266,7 +273,7 @@ const ProfilePage: FC = () => {
                     }
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-gray-400 mb-2">GitHub</label>
+                    <span className="block text-[11px] font-bold text-gray-400 mb-2">GitHub</span>
                     {profile?.links?.github
                       ? <a href={isSafeExternalUrl(ensureHttps(profile.links.github)) ? ensureHttps(profile.links.github) : undefined} target="_blank" rel="noopener noreferrer"
                         className="text-sm text-[#0f5e8b] font-medium break-all hover:underline">

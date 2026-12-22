@@ -43,8 +43,9 @@ export const BasicInfoFields: FC<Props> = ({ formData, onChange, setFieldValue, 
       <div className="space-y-6">
         {/* Title */}
         <div>
-          <label className="block text-xs font-semibold text-gray-500 tracking-wide mb-1.5">MENTORSHIP TITLE</label>
+          <label htmlFor="mentorship-title" className="block text-xs font-semibold text-gray-500 tracking-wide mb-1.5">MENTORSHIP TITLE</label>
           <input
+            id="mentorship-title"
             type="text"
             name="title"
             value={formData.title}
@@ -58,8 +59,9 @@ export const BasicInfoFields: FC<Props> = ({ formData, onChange, setFieldValue, 
 
         {/* Subtitle */}
         <div>
-          <label className="block text-xs font-semibold text-gray-500 tracking-wide mb-1.5">SUBTITLE</label>
+          <label htmlFor="mentorship-subtitle" className="block text-xs font-semibold text-gray-500 tracking-wide mb-1.5">SUBTITLE</label>
           <input
+            id="mentorship-subtitle"
             type="text"
             name="subtitle"
             value={formData.subtitle}
@@ -72,8 +74,9 @@ export const BasicInfoFields: FC<Props> = ({ formData, onChange, setFieldValue, 
 
         {/* Description */}
         <div>
-          <label className="block text-xs font-semibold text-gray-500 tracking-wide mb-1.5">DESCRIPTION</label>
+          <label htmlFor="mentorship-description" className="block text-xs font-semibold text-gray-500 tracking-wide mb-1.5">DESCRIPTION</label>
           <textarea
+            id="mentorship-description"
             name="description"
             value={formData.description}
             onChange={onChange}

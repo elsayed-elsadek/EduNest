@@ -7,6 +7,7 @@ import type { SettingsPageShellProps } from './SettingsPageShell.types';
 export const SettingsModal: FC<SettingsPageShellProps> = ({ title, onClose, children }) => (
   <div
     className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-[100] p-4"
+    role="presentation"
     onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
   >
     <div className="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl">

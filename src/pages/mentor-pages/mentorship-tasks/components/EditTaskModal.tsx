@@ -180,8 +180,9 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({ isOpen, onClose, taskId, 
                     <div className="p-6 overflow-y-auto">
                         <form id="edit-task-form" onSubmit={handleSubmit} className="space-y-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Task Title <span className="text-red-500">*</span></label>
+                                <label htmlFor="edit-task-title" className="block text-sm font-medium text-gray-700 mb-1">Task Title <span className="text-red-500">*</span></label>
                                 <input
+                                    id="edit-task-title"
                                     required
                                     type="text"
                                     maxLength={50}
@@ -192,8 +193,9 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({ isOpen, onClose, taskId, 
                             </div>
 
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Description <span className="text-red-500">*</span></label>
+                                <label htmlFor="edit-task-description" className="block text-sm font-medium text-gray-700 mb-1">Description <span className="text-red-500">*</span></label>
                                 <textarea
+                                    id="edit-task-description"
                                     required
                                     value={description}
                                     maxLength={150}
@@ -205,8 +207,9 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({ isOpen, onClose, taskId, 
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Total Points <span className="text-red-500">*</span></label>
+                                    <label htmlFor="edit-task-points" className="block text-sm font-medium text-gray-700 mb-1">Total Points <span className="text-red-500">*</span></label>
                                     <input
+                                        id="edit-task-points"
                                         required
                                         type="number"
                                         min="1"
@@ -216,8 +219,9 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({ isOpen, onClose, taskId, 
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Pass Points <span className="text-red-500">*</span></label>
+                                    <label htmlFor="edit-task-pass-points" className="block text-sm font-medium text-gray-700 mb-1">Pass Points <span className="text-red-500">*</span></label>
                                     <input
+                                        id="edit-task-pass-points"
                                         required
                                         type="number"
                                         min="1"
@@ -231,8 +235,9 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({ isOpen, onClose, taskId, 
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Estimated Minutes</label>
+                                    <label htmlFor="edit-task-estimated-minutes" className="block text-sm font-medium text-gray-700 mb-1">Estimated Minutes</label>
                                     <input
+                                        id="edit-task-estimated-minutes"
                                         type="number"
                                         min="1"
                                         value={estimatedMinutes}
@@ -241,8 +246,9 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({ isOpen, onClose, taskId, 
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Due Date</label>
+                                    <label htmlFor="edit-task-due-at" className="block text-sm font-medium text-gray-700 mb-1">Due Date</label>
                                     <input
+                                        id="edit-task-due-at"
                                         type="datetime-local"
                                         value={dueAt}
                                         onChange={e => setDueAt(e.target.value)}
@@ -252,8 +258,9 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({ isOpen, onClose, taskId, 
                             </div>
 
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+                                <label htmlFor="edit-task-status" className="block text-sm font-medium text-gray-700 mb-1">Status</label>
                                 <select
+                                    id="edit-task-status"
                                     value={status}
                                     onChange={e => setStatus(e.target.value as 'DRAFT' | 'PUBLISHED')}
                                     className="w-full px-4 py-2 border border-gray-200 rounded-lg outline-none focus:border-primary transition-colors bg-white"
@@ -264,12 +271,13 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({ isOpen, onClose, taskId, 
                             </div>
 
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">ATTACHMENT <span className="text-gray-500 font-normal">(optional)</span></label>
+                                <span className="block text-sm font-medium text-gray-700 mb-1">ATTACHMENT <span className="text-gray-500 font-normal">(optional)</span></span>
 
                                 <div className="space-y-3">
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-500 mb-1">Link to file</label>
+                                        <label htmlFor="edit-task-attachment-url" className="block text-xs font-medium text-gray-500 mb-1">Link to file</label>
                                         <input
+                                            id="edit-task-attachment-url"
                                             type="url"
                                             value={attachmentUrl}
                                             onChange={e => setAttachmentUrl(e.target.value)}
@@ -279,7 +287,7 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({ isOpen, onClose, taskId, 
                                     </div>
 
                                     <div>
-                                        <label className="block text-xs font-medium text-gray-500 mb-1">OR Upload File</label>
+                                        <span className="block text-xs font-medium text-gray-500 mb-1">OR Upload File</span>
 
                                         <div className={`mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-dashed rounded-lg transition-all ${
                                             file ? 'border-[var(--primary-500)] bg-[var(--primary-500)]/5' : 'border-gray-300 bg-white'
@@ -304,7 +312,16 @@ const EditTaskModal: React.FC<EditTaskModalProps> = ({ isOpen, onClose, taskId, 
                                                     </div>
                                                 ) : (
                                                     <div 
+                                                        role="button"
+                                                        tabIndex={0}
+                                                        aria-label="Upload task attachment"
                                                         onClick={() => fileInputRef.current?.click()}
+                                                        onKeyDown={(e) => {
+                                                            if (e.key === 'Enter' || e.key === ' ') {
+                                                                e.preventDefault();
+                                                                fileInputRef.current?.click();
+                                                            }
+                                                        }}
                                                         className="cursor-pointer group flex flex-col items-center"
                                                     >
                                                         <div className="w-12 h-12 bg-gray-50 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">

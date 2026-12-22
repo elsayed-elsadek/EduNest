@@ -125,9 +125,9 @@ const BadgeFormModal: FC<{
           )}
           {/* Category */}
           <div>
-            <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Category</label>
+            <label htmlFor="badge-category" className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Category</label>
             <div className="relative">
-              <select value={form.category}
+              <select id="badge-category" value={form.category}
                 onChange={e => setForm(p => ({ ...p, category: e.target.value as BadgeCategory }))}
                 className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#0f5e8b] appearance-none cursor-pointer">
                 {CATEGORIES.map(c => (
@@ -141,19 +141,19 @@ const BadgeFormModal: FC<{
           {/* Title + Points */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Badge Title</label>
-              <input type="text" value={form.title}
+              <label htmlFor="badge-title" className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Badge Title</label>
+              <input id="badge-title" type="text" value={form.title}
                 onChange={e => setForm(p => ({ ...p, title: e.target.value }))}
                 placeholder="e.g. Fast Learner"
                 className={`w-full px-4 py-3 rounded-xl border ${fieldErrors.title ? 'border-red-300 focus:ring-red-100' : 'border-gray-200 focus:ring-[#0f5e8b]'} bg-white text-sm font-medium focus:outline-none focus:ring-2`}
-                autoFocus />
+              />
               {fieldErrors.title && (
                 <p className="text-red-500 text-xs mt-2">{fieldErrors.title}</p>
               )}
             </div>
             <div>
-              <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Points Value</label>
-              <input type="number" value={form.points} min={50} max={1000} step={50}
+              <label htmlFor="badge-points" className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Points Value</label>
+              <input id="badge-points" type="number" value={form.points} min={50} max={1000} step={50}
                 onChange={e => setForm(p => ({ ...p, points: Number(e.target.value) }))}
                 className={`w-full px-4 py-3 rounded-xl border ${fieldErrors.points ? 'border-red-300 focus:ring-red-100' : 'border-gray-200 focus:ring-[#0f5e8b]'} bg-white text-sm font-medium focus:outline-none focus:ring-2`} />
               {fieldErrors.points && (
@@ -164,8 +164,8 @@ const BadgeFormModal: FC<{
 
           {/* Description */}
           <div>
-            <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Description</label>
-            <textarea value={form.description}
+            <label htmlFor="badge-description" className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Description</label>
+            <textarea id="badge-description" value={form.description}
               onChange={e => setForm(p => ({ ...p, description: e.target.value }))}
               placeholder="Describe what this badge represents..."
               rows={3}
@@ -177,7 +177,7 @@ const BadgeFormModal: FC<{
 
           {/* Icon preview */}
           <div>
-            <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Badge Icon — Based on Category</label>
+            <span className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Badge Icon — Based on Category</span>
             <div className="flex items-center gap-4 px-4 py-4 rounded-xl border border-gray-100 bg-gray-50">
               <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl flex-shrink-0"
                 style={{ background: `${cat.color}18` }}>
@@ -360,6 +360,7 @@ const AwardBadgesModal: FC<Props> = ({
 
       <div ref={backdropRef}
         className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+        role="presentation"
         onClick={e => { if (e.target === backdropRef.current) onClose(); }}>
 
         <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden"
@@ -451,7 +452,17 @@ const AwardBadgesModal: FC<Props> = ({
 
                 return (
                   <div key={badge.id}
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={isSelected}
                       onClick={() => setSelectedId(isSelected ? null : badge.id)}
+                      onKeyDown={(e) => {
+                        if (e.target !== e.currentTarget) return;
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedId(isSelected ? null : badge.id);
+                        }
+                      }}
                       className={`relative flex items-center gap-3 p-4 rounded-2xl border-2 cursor-pointer transition-all group overflow-hidden ${
                         isSelected
                           ? 'border-[#0f5e8b] bg-[#eff6ff] shadow-sm'
@@ -481,6 +492,7 @@ const AwardBadgesModal: FC<Props> = ({
 
                       {/* Radio + actions */}
                       <div className="flex flex-col items-end gap-2 flex-shrink-0"
+                        role="presentation"
                         onClick={e => e.stopPropagation()}>
                         {/* Radio: filled primary if selected, grey checkmark if earned */}
                         <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition ${
@@ -578,7 +590,6 @@ const AwardBadgesModal: FC<Props> = ({
                     onChange={e => setNote(e.target.value)}
                     placeholder="e.g. Excellent performance this month!"
                     className="w-full px-3 py-2 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f5e8b] focus:bg-white transition"
-                    autoFocus
                   />
                 )}
               </div>

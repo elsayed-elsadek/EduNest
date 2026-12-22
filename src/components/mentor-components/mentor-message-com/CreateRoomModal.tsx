@@ -70,6 +70,7 @@ const CreateRoomModal = ({ onClose, onCreated }: Props) => {
     <div
       ref={backdropRef}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm"
+      role="presentation"
       onClick={(e) => { if (e.target === backdropRef.current) onClose(); }}
     >
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
@@ -85,8 +86,9 @@ const CreateRoomModal = ({ onClose, onCreated }: Props) => {
         <div className="px-6 py-5 space-y-4">
           {/* Group name */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">Group Name</label>
+            <label htmlFor="room-name" className="block text-sm font-medium text-gray-700 mb-1.5">Group Name</label>
             <input
+              id="room-name"
               type="text"
               value={roomName}
               onChange={(e) => setRoomName(e.target.value)}
@@ -98,7 +100,7 @@ const CreateRoomModal = ({ onClose, onCreated }: Props) => {
 
           {/* Mentorship dropdown */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">Mentorship</label>
+            <label htmlFor="room-mentorship" className="block text-sm font-medium text-gray-700 mb-1.5">Mentorship</label>
 
             {fetchingM ? (
               <div className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 flex items-center gap-2 text-sm text-gray-400">
@@ -111,6 +113,7 @@ const CreateRoomModal = ({ onClose, onCreated }: Props) => {
               </div>
             ) : (
               <select
+                id="room-mentorship"
                 value={selectedId ?? ''}
                 onChange={(e) => setSelectedId(e.target.value)}
                 className="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:ring-2 focus:ring-[#2D9CDB] cursor-pointer"

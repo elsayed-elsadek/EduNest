@@ -40,10 +40,11 @@ const QuestionModal: FC<QuestionModalProps> = ({
                 <form onSubmit={onSubmit} className="p-6 space-y-5">
                     {/* Question Text */}
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                        <label htmlFor="question-text" className="block text-sm font-medium text-gray-700 mb-2">
                             Question Text <span className="text-red-500">*</span>
                         </label>
                         <textarea
+                            id="question-text"
                             value={formData.text}
                             onChange={(e) => setFormData({ ...formData, text: e.target.value })}
                             placeholder="Enter your question..."
@@ -56,10 +57,11 @@ const QuestionModal: FC<QuestionModalProps> = ({
 
                     {/* Points */}
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                        <label htmlFor="question-points" className="block text-sm font-medium text-gray-700 mb-2">
                             Points <span className="text-red-500">*</span>
                         </label>
                         <input
+                            id="question-points"
                             type="number"
                             min={1}
                             max={100}
@@ -72,9 +74,9 @@ const QuestionModal: FC<QuestionModalProps> = ({
 
                     {/* Options */}
                     <div className="space-y-4">
-                        <label className="block text-sm font-medium text-gray-700">
+                        <span className="block text-sm font-medium text-gray-700">
                             Answer Options <span className="text-red-500">*</span>
-                        </label>
+                        </span>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             {(['A', 'B', 'C', 'D'] as const).map((opt) => {
                                 const optionKeys = {
@@ -87,8 +89,9 @@ const QuestionModal: FC<QuestionModalProps> = ({
 
                                 return (
                                     <div key={opt}>
-                                        <label className="block text-xs font-medium text-gray-500 mb-1">Option {opt}</label>
+                                        <label htmlFor={`question-option-${opt}`} className="block text-xs font-medium text-gray-500 mb-1">Option {opt}</label>
                                         <input
+                                            id={`question-option-${opt}`}
                                             type="text"
                                             value={formData[field]}
                                             onChange={(e) => setFormData({ ...formData, [field]: e.target.value })}
@@ -105,9 +108,9 @@ const QuestionModal: FC<QuestionModalProps> = ({
 
                     {/* Correct Answer */}
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                        <span className="block text-sm font-medium text-gray-700 mb-2">
                             Correct Answer <span className="text-red-500">*</span>
-                        </label>
+                        </span>
                         <div className="flex gap-3">
                             {['A', 'B', 'C', 'D'].map((option) => (
                                 <label

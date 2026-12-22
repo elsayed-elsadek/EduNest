@@ -6,6 +6,9 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: 'jsdom',
+    // Bound parallel forks: higher concurrency exhausts memory on constrained
+    // machines and can cause 5s test timeouts or worker start timeouts.
+    maxWorkers: 3,
     globals: false,
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.{test,spec}.{ts,tsx}', 'tests/**/*.{test,spec}.{ts,tsx}'],

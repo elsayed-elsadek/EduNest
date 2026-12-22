@@ -199,6 +199,8 @@ const CalendarWidget: FC<CalendarWidgetProps> = ({
               return (
                 <div
                   key={session.id}
+                  role="button"
+                  tabIndex={0}
                   onClick={() => {
                     if (onSessionClick) {
                       onSessionClick(session);
@@ -207,6 +209,18 @@ const CalendarWidget: FC<CalendarWidgetProps> = ({
 
                     if (session.mentorshipId) {
                       navigate(`/mentor/mentorships/${session.mentorshipId ?? 'unknown'}/sessions`);
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      if (onSessionClick) {
+                        onSessionClick(session);
+                        return;
+                      }
+                      if (session.mentorshipId) {
+                        navigate(`/mentor/mentorships/${session.mentorshipId ?? 'unknown'}/sessions`);
+                      }
                     }
                   }}
                   className="w-full text-left p-3 rounded-xl hover:border-gray-200 bg-gray-50/60 border border-gray-100 transition-all duration-200 cursor-pointer flex items-center justify-between gap-3 group"

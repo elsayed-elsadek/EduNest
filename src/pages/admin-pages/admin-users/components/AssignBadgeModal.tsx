@@ -97,6 +97,7 @@ const AssignBadgeModal: React.FC<AssignBadgeModalProps> = ({
       {/* Background Overlay */}
       <div
         className="absolute inset-0 bg-slate-900/40 transition-opacity"
+        role="presentation"
         onClick={onClose}
       />
 
@@ -127,11 +128,12 @@ const AssignBadgeModal: React.FC<AssignBadgeModalProps> = ({
 
           {/* Select Badge */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+            <label htmlFor="assign-badge-type" className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               Select Badge Type
             </label>
             <div className="relative">
               <select
+                id="assign-badge-type"
                 value={badgeId || ''}
                 onChange={(e) => setBadgeId(e.target.value)}
                 className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:border-[var(--primary-500)] focus:ring-2 focus:ring-[var(--primary-500)]/10 transition-all appearance-none cursor-pointer"
@@ -171,10 +173,11 @@ const AssignBadgeModal: React.FC<AssignBadgeModalProps> = ({
 
           {/* Recognition Note */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+            <label htmlFor="assign-badge-note" className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               Recognition Note
             </label>
             <textarea
+              id="assign-badge-note"
               rows={3}
               value={recognitionNote}
               onChange={(e) => setRecognitionNote(e.target.value)}

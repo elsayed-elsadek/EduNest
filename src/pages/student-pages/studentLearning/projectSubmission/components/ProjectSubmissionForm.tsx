@@ -26,9 +26,9 @@ const ProjectSubmissionForm = ({
       <div className="space-y-4">
         {/* File Upload */}
         <div>
-          <label className="block text-sm font-medium text-slate-700 mb-2">
+          <span className="block text-sm font-medium text-slate-700 mb-2">
             Upload File (Optional)
-          </label>
+          </span>
           <div className="relative">
             <input
               type="file"
@@ -54,12 +54,13 @@ const ProjectSubmissionForm = ({
 
         {/* URL Input */}
         <div>
-          <label className="block text-sm font-medium text-slate-700 mb-2">
+          <label htmlFor="project-submission-url" className="block text-sm font-medium text-slate-700 mb-2">
             Project Link / Repository URL (Optional)
           </label>
           <div className="relative">
             <Link className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input
+              id="project-submission-url"
               type="url"
               value={fileUrl}
               onChange={onUrlChange}

@@ -86,6 +86,7 @@ export default function DashLayout({ children, pageTitle }: DashLayoutProps) {
       {isSidebarOpen && (
         <div
           className="fixed inset-0 bg-black/60 z-[80] lg:hidden transition-opacity duration-300"
+          role="presentation"
           onClick={() => setSidebarOpen(false)}
         />
       )}

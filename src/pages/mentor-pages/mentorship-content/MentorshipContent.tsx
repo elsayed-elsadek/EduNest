@@ -1,5 +1,5 @@
 ﻿import type { FC } from 'react';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ChevronDown,
@@ -64,6 +64,13 @@ const MentorshipContent: FC = () => {
   const [editingItem, setEditingItem] = useState<ContentItem | null>(null);
   const [editingModuleIndex, setEditingModuleIndex] = useState<number | null>(null);
   const [editingModuleTitle, setEditingModuleTitle] = useState('');
+  const moduleTitleInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (editingModuleIndex !== null) {
+      moduleTitleInputRef.current?.focus();
+    }
+  }, [editingModuleIndex]);
   const [showAddWeekForm, setShowAddWeekForm] = useState(false);
   const [newWeekTitle, setNewWeekTitle] = useState('');
   const [addingWeek, setAddingWeek] = useState(false);
@@ -494,12 +501,12 @@ const MentorshipContent: FC = () => {
                         </button>
                         {editingModuleIndex === idx ? (
                           <input
+                            ref={moduleTitleInputRef}
                             type="text"
                             value={editingModuleTitle}
                             onChange={(e) => setEditingModuleTitle(e.target.value)}
                             className="flex-1 min-w-0 px-2 py-1 rounded border border-[var(--primary-from)] focus:ring-2 focus:ring-[var(--primary-from)] font-semibold text-gray-900 dark:text-white dark:bg-zinc-800"
                             aria-label="Week title"
-                            autoFocus
                             maxLength={WEEK_TITLE_MAX}
                           />
                         ) : (

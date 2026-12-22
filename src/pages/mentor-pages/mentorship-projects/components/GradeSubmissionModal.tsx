@@ -42,8 +42,9 @@ export const GradeSubmissionModal: React.FC<Props> = ({
 
         <div className="p-5 sm:p-6 overflow-y-auto space-y-4 max-h-[60vh]">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Score (Out of {totalPoints})</label>
+            <label htmlFor="grade-score" className="block text-sm font-medium text-gray-700 mb-1">Score (Out of {totalPoints})</label>
             <input
+              id="grade-score"
               type="number"
               value={score}
               onChange={(e) => onChangeScore(e.target.value)}
@@ -53,8 +54,9 @@ export const GradeSubmissionModal: React.FC<Props> = ({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Feedback</label>
+            <label htmlFor="grade-feedback" className="block text-sm font-medium text-gray-700 mb-1">Feedback</label>
             <textarea
+              id="grade-feedback"
               value={feedback}
               onChange={(e) => onChangeFeedback(e.target.value)}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all min-h-[120px] resize-y"

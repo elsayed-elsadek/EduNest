@@ -27,18 +27,24 @@ const MentorshipTableRow: FC<MentorshipTableRowProps> = ({
         <div className="flex items-center gap-2 md:gap-3">
           <div className="w-8 h-8 md:w-10 md:h-10 rounded-lg bg-orange-50 dark:bg-orange-900/20 flex items-center justify-center flex-shrink-0 group-hover:bg-white dark:group-hover:bg-gray-700 transition-colors overflow-hidden">
             {mentorship.coverImageUrl ? (
-              <img
-                src={getAssetUrl(mentorship.coverImageUrl)}
-                alt=""
-                title={mentorship.coverImageUrl}
-                className="w-full h-full object-cover rounded-lg cursor-pointer"
-                loading="lazy"
-                onError={(e) => {
-                  logger.warn('Image load failed:', mentorship.coverImageUrl);
-                  (e.target as HTMLImageElement).style.display = 'none';
-                }}
+              <button
+                type="button"
                 onClick={() => onDetails(mentorship.id)}
-              />
+                aria-label={`View ${mentorship.title}`}
+                className="w-full h-full"
+              >
+                <img
+                  src={getAssetUrl(mentorship.coverImageUrl)}
+                  alt=""
+                  title={mentorship.coverImageUrl}
+                  className="w-full h-full object-cover rounded-lg cursor-pointer"
+                  loading="lazy"
+                  onError={(e) => {
+                    logger.warn('Image load failed:', mentorship.coverImageUrl);
+                    (e.target as HTMLImageElement).style.display = 'none';
+                  }}
+                />
+              </button>
             ) : (
               <button onClick={() => onDetails(mentorship.id)} className="w-full h-full">
                 <NoCover title={mentorship.title} className="w-full h-full rounded-lg" />
@@ -46,10 +52,16 @@ const MentorshipTableRow: FC<MentorshipTableRowProps> = ({
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <h3 className="text-[12px] cursor-pointer md:text-sm font-bold text-gray-900 dark:text-gray-100 line-clamp-1 leading-tight"
-              onClick={() => onDetails(mentorship.id)}>
-              {mentorship.title.slice(0,20)}
-              {mentorship.title.length>20 ? "..." : ""} </h3>
+            <h3 className="text-[12px] md:text-sm font-bold text-gray-900 dark:text-gray-100 line-clamp-1 leading-tight">
+              <button
+                type="button"
+                onClick={() => onDetails(mentorship.id)}
+                className="cursor-pointer text-left"
+              >
+                {mentorship.title.slice(0,20)}
+                {mentorship.title.length>20 ? "..." : ""}
+              </button>
+            </h3>
             <p className="hidden md:block text-[11px] text-gray-400 font-medium mt-0.5">
               {mentorship.level}
             </p>

@@ -63,6 +63,7 @@ const SendNotificationModal: React.FC<SendNotificationModalProps> = ({
       {/* Background Overlay */}
       <div 
         className="absolute inset-0 bg-slate-900/40  transition-opacity" 
+        role="presentation"
         onClick={onClose}
       />
 
@@ -92,10 +93,11 @@ const SendNotificationModal: React.FC<SendNotificationModalProps> = ({
           )}
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+            <label htmlFor="admin-notif-title" className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               Notification Title
             </label>
             <input
+              id="admin-notif-title"
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -106,10 +108,11 @@ const SendNotificationModal: React.FC<SendNotificationModalProps> = ({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+            <label htmlFor="admin-notif-content" className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               Message Content
             </label>
             <textarea
+              id="admin-notif-content"
               rows={4}
               value={content}
               onChange={(e) => setContent(e.target.value)}

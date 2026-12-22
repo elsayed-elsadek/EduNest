@@ -96,7 +96,15 @@ const InboxList: FC<InboxListProps> = ({
           filtered.map(msg => (
             <div
               key={msg.id}
+              role="button"
+              tabIndex={0}
               onClick={() => onSelect(msg.id)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onSelect(msg.id);
+                }
+              }}
               onContextMenu={(e) => handleContextMenu(e, msg.id)}
               className={`w-full text-left px-4 py-3.5 border-b border-gray-50 transition-colors cursor-pointer
                           ${selectedId === msg.id

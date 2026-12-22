@@ -672,6 +672,7 @@ const Users: React.FC = () => {
           <div className="xl:hidden fixed inset-0 z-50 flex justify-end">
             <div
               className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity duration-300"
+              role="presentation"
               onClick={() => setSelectedUser(null)}
             />
             <div className="relative w-full max-w-md bg-white h-full shadow-2xl flex flex-col overflow-y-auto z-10 p-4 sm:p-6 border-l border-slate-100">

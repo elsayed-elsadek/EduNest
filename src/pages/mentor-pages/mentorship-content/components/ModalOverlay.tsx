@@ -8,9 +8,10 @@ interface ModalOverlayProps {
 }
 
 const ModalOverlay: FC<ModalOverlayProps> = ({ onClose, title, children }) => (
-  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={onClose}>
+  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" role="presentation" onClick={onClose}>
     <div
       className="bg-white rounded-2xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6"
+      role="presentation"
       onClick={(e) => e.stopPropagation()}
     >
       <div className="flex items-center justify-between mb-4 ">

@@ -65,7 +65,15 @@ const ChatItem: FC<ChatItemProps> = ({ chat, isActive, onClick }) => {
 
   return (
     <div
+      role="button"
+      tabIndex={0}
       onClick={onClick}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onClick();
+        }
+      }}
       className={`flex items-center gap-3 px-4 py-3 cursor-pointer transition-all duration-200 border-l-2 ${
         isActive
           ? 'bg-[#0c2d48]/5 border-l-[#0c2d48]'

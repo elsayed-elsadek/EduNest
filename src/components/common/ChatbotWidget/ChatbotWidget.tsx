@@ -293,6 +293,7 @@ const ChatbotWidget: FC = () => {
         <div
           className="fixed inset-0 bg-black/20 backdrop-blur-[2px]"
           style={{ zIndex: 9997 }}
+          role="presentation"
           onClick={() => setIsOpen(false)}
         />
       )}

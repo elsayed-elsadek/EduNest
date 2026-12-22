@@ -132,6 +132,7 @@ const DeleteBadgeModal: React.FC<DeleteBadgeModalProps> = ({
       {/* Background Overlay */}
       <div 
         className="absolute inset-0 bg-slate-900/40 transition-opacity" 
+        role="presentation"
         onClick={onClose}
       />
 
@@ -162,11 +163,12 @@ const DeleteBadgeModal: React.FC<DeleteBadgeModalProps> = ({
 
           {/* Select Badge */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+            <label htmlFor="delete-badge-select" className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               Select Badge to Delete
             </label>
             <div className="relative">
               <select
+                id="delete-badge-select"
                 value={badgeId || ''}
                 onChange={(e) => setBadgeId(e.target.value)}
                 className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:border-[var(--primary-500)] focus:ring-2 focus:ring-[var(--primary-500)]/10 transition-all appearance-none cursor-pointer"

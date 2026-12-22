@@ -118,6 +118,7 @@ const CertificateModal: FC<{ cert: Certificate; onClose: () => void }> = ({ cert
   const [sharing,     setSharing]     = useState(false);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+      role="presentation"
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="flex flex-col items-center gap-5">
         <div className="shadow-2xl rounded-lg overflow-hidden" style={{ transform:'scale(0.83)', transformOrigin:'center center' }}>

@@ -129,12 +129,13 @@ const MentorshipFilters: FC<MentorshipFiltersProps> = ({
     <div className="sticky top-4 space-y-6 select-none bg-transparent">
       {/* Search Keyword */}
       <div>
-        <label className="block text-sm font-semibold text-gray-900 dark:text-slate-100 mb-3">
+        <label htmlFor="mentorship-keyword" className="block text-sm font-semibold text-gray-900 dark:text-slate-100 mb-3">
           Keyword
         </label>
         <div className="relative">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-slate-500 w-4 h-4" />
           <input
+            id="mentorship-keyword"
             type="text"
             placeholder="Search by mentorship, mentor name or others"
             value={keyword}
@@ -146,9 +147,9 @@ const MentorshipFilters: FC<MentorshipFiltersProps> = ({
 
       {/* Categories List */}
       <div>
-        <label className="block text-sm font-semibold text-gray-900 dark:text-slate-100 mb-3">
+        <span className="block text-sm font-semibold text-gray-900 dark:text-slate-100 mb-3">
           Category
-        </label>
+        </span>
         <div className="space-y-2.5">
           {categories.map((category) => (
             <label key={category} className="flex items-center gap-3 cursor-pointer group">
@@ -170,9 +171,9 @@ const MentorshipFilters: FC<MentorshipFiltersProps> = ({
 
       {/* Price Range Filter */}
       <div>
-        <label className="block text-sm font-semibold text-gray-900 dark:text-slate-100 mb-4">
+        <span className="block text-sm font-semibold text-gray-900 dark:text-slate-100 mb-4">
           Price Range
-        </label>
+        </span>
         <div className="space-y-5">
           {/* Min Price Slider */}
           <div>

@@ -139,6 +139,7 @@ useEffect(() => {
       {isMobileFilterOpen && (
         <div
           className="fixed inset-0 bg-black/40 z-40 lg:hidden"
+          role="presentation"
           onClick={() => setIsMobileFilterOpen(false)}
         />
       )}

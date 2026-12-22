@@ -7,6 +7,11 @@ interface LectureSectionProps {
   fallbackTitle: string;
 }
 
+// Valid WebVTT captions track shown to users when a lecture has no caption file yet.
+const NO_CAPTIONS_TRACK = `data:text/vtt;charset=utf-8,${encodeURIComponent(
+  'WEBVTT\n\nNOTE No captions are available for this lecture.\n',
+)}`;
+
 const getEmbedUrl = (url: string): string => {
   try {
     const urlObj = new URL(url);
@@ -114,6 +119,12 @@ const LectureSection = ({ lectureId, fallbackTitle }: LectureSectionProps) => {
               playsInline
               preload="metadata"
             >
+              <track
+                kind="captions"
+                src={NO_CAPTIONS_TRACK}
+                srcLang="en"
+                label="Captions unavailable"
+              />
               Your browser does not support the video tag.
             </video>
           ) : isEmbeddable ? (

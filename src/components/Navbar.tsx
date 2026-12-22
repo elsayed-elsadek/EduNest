@@ -42,12 +42,14 @@ const Navbar: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3">
           <div className="flex items-center justify-between bg-white/5 dark:bg-transparent shadow-sm backdrop-blur-sm rounded-2xl px-4 sm:px-6 py-3">
           {/* Logo */}
-          <div
+          <button
+            type="button"
             className="flex items-center gap-3 cursor-pointer h-10"
             onClick={() => handleNavClick("home")}
+            aria-label="EduNest home"
           >
          <img className="w-14 h-14 object-fit" src={logo} alt="logo" />
-          </div>
+          </button>
 
           {/* Desktop navigation */}
           <nav className="hidden lg:flex items-center gap-8 text-sm text-gray-600 dark:text-gray-300 flex-1 justify-center">

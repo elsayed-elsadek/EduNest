@@ -88,7 +88,15 @@ const MessageBubble: FC<MessageBubbleProps> = ({
         {/* البابل + الميو */}
         <div className="relative" ref={menuRef}>
           <div
+            role={hasActions ? 'button' : undefined}
+            tabIndex={hasActions ? 0 : undefined}
             onClick={() => hasActions && setMenuOpen(prev => !prev)}
+            onKeyDown={hasActions ? (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setMenuOpen(prev => !prev);
+              }
+            } : undefined}
             className={`px-4 py-2.5 rounded-2xl text-sm transition-colors select-none
               ${hasActions ? 'cursor-pointer' : ''}
               ${isOwn

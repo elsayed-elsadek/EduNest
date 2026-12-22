@@ -77,6 +77,7 @@ export const EditProfileModal: FC<EditProfileModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
+      role="presentation"
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md">
         <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-gray-100">
@@ -90,7 +91,7 @@ export const EditProfileModal: FC<EditProfileModalProps> = ({
           {/* Avatar */}
           {onImageChange && (
             <div className="flex justify-center">
-              <div className="relative cursor-pointer group" onClick={handleImageClick}>
+              <button type="button" className="relative cursor-pointer group" onClick={handleImageClick} aria-label="Change profile photo">
                 <div className="w-16 h-16 rounded-full bg-[#e8f3fa] flex items-center justify-center overflow-hidden">
                   {profile.avatar ? (
                     <img src={profile.avatar} alt="avatar" className="w-full h-full object-cover" />
@@ -103,7 +104,7 @@ export const EditProfileModal: FC<EditProfileModalProps> = ({
                 <div className="absolute inset-0 rounded-full bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
                   <Camera className="w-5 h-5 text-white" />
                 </div>
-              </div>
+              </button>
             </div>
           )}
 
@@ -146,6 +147,7 @@ export const ChangePasswordModal: FC<ChangePasswordModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
+      role="presentation"
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md">
         <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-gray-100">
@@ -197,6 +199,7 @@ export const ChangeEmailModal: FC<ChangeEmailModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
+      role="presentation"
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm">
         <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-gray-100">
