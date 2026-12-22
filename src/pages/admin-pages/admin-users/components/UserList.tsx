@@ -1,6 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import type { UserSummaryData } from '../../../../types/admin-role-types/admin-dash.types';
-import { Mail, Award, MoreHorizontal, ChevronLeft, ChevronRight, ChevronDown, Eye, Trash2 } from 'lucide-react';
+import type {
+  AdminUsersMainFilter,
+  AdminUsersRoleFilter,
+  AdminUsersStatusFilter,
+  UserSummaryData,
+} from '../../../../types/admin-role-types/admin-dash.types';
+import { Mail, Award, MoreHorizontal, ChevronLeft, ChevronRight, ChevronDown, Eye, Trash2, Loader2 } from 'lucide-react';
 import { getAssetUrl } from '../../../../config/env';
 
 interface UserListProps {
@@ -11,6 +16,16 @@ interface UserListProps {
   size: number;
   totalElements: number;
   totalPages: number;
+  allUsersCount: number;
+  isPageLoading: boolean;
+  listErrorMessage?: string | null;
+  listLoadingMessage?: string | null;
+  mainFilter: AdminUsersMainFilter;
+  roleFilter: AdminUsersRoleFilter;
+  statusFilter: AdminUsersStatusFilter;
+  onMainFilterChange: (filter: AdminUsersMainFilter) => void;
+  onRoleFilterChange: (filter: AdminUsersRoleFilter) => void;
+  onStatusFilterChange: (filter: AdminUsersStatusFilter) => void;
   mentorCount: number | undefined;
   isMentorCountLoading: boolean;
   isMentorCountError: boolean;
@@ -46,6 +61,16 @@ const UserList: React.FC<UserListProps> = ({
   size,
   totalElements,
   totalPages,
+  allUsersCount,
+  isPageLoading,
+  listErrorMessage,
+  listLoadingMessage,
+  mainFilter,
+  roleFilter,
+  statusFilter,
+  onMainFilterChange,
+  onRoleFilterChange,
+  onStatusFilterChange,
   mentorCount,
   isMentorCountLoading,
   isMentorCountError,
@@ -58,11 +83,6 @@ const UserList: React.FC<UserListProps> = ({
   onShowBadgesClick,
   onRemoveBadgeClick
 }) => {
-
-
-  const [mainFilter, setMainFilter] = useState<'All' | 'Mentors' | 'Students' | 'Banned'>('All');
-  const [roleFilter, setRoleFilter] = useState<'All' | 'MENTOR' | 'STUDENT'>('All');
-  const [statusFilter, setStatusFilter] = useState<'Any' | 'Active' | 'Inactive'>('Any');
   const [activeMenuUserId, setActiveMenuUserId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -75,21 +95,6 @@ const UserList: React.FC<UserListProps> = ({
     };
   }, []);
 
-  // تصفية دقيقة وآمنة لعدم إخفاء البيانات القادمة من الـ API
-  const filteredUsers = users.filter(user => {
-    // 1. الفلتر الرئيسي العلوي
-    if (mainFilter === 'Mentors' && user.roleName !== 'MENTOR') return false;
-    if (mainFilter === 'Students' && user.roleName !== 'STUDENT') return false;
-    if (mainFilter === 'Banned' && user.enabled !== false) return false;
-
-    // 2. فلاتر القوائم المنسدلة (Dropdowns)
-    if (roleFilter !== 'All' && user.roleName !== roleFilter) return false;
-    if (statusFilter === 'Active' && user.enabled !== true) return false;
-    if (statusFilter === 'Inactive' && user.enabled !== false) return false;
-
-    return true;
-  });
-
   return (
     <>
       {/* Filters Section */}
@@ -98,14 +103,18 @@ const UserList: React.FC<UserListProps> = ({
           {(['All', 'Mentors', 'Students', 'Banned'] as const).map(f => (
             <button
               key={f}
-              onClick={() => setMainFilter(f)}
+              onClick={() => {
+                if (mainFilter !== f) {
+                  onMainFilterChange(f);
+                }
+              }}
               className={`px-4 py-2 rounded-full font-semibold text-sm transition-colors ${mainFilter === f
                 ? 'bg-primary-50 text-primary-500'
                 : 'text-slate-600 hover:bg-slate-50'
                 }`}
             >
               {f === 'All'
-                ? `All Users (${totalElements})`
+                ? `All Users (${allUsersCount})`
                 : f === 'Mentors'
                 ? formatRoleCount('Mentors', mentorCount, isMentorCountLoading, isMentorCountError)
                 : f === 'Students'
@@ -119,7 +128,9 @@ const UserList: React.FC<UserListProps> = ({
           <div className="relative flex-1 sm:flex-none min-w-[120px]">
             <select
               value={roleFilter}
-              onChange={(e) => setRoleFilter(e.target.value as 'All' | 'MENTOR' | 'STUDENT')}
+              onChange={(e) => {
+                onRoleFilterChange(e.target.value as AdminUsersRoleFilter);
+              }}
               className="w-full px-4 py-1.5 border border-slate-200 rounded-lg text-slate-600 font-semibold text-xs hover:bg-slate-50 cursor-pointer outline-none appearance-none bg-white pr-8"
             >
               <option value="All">All Roles</option>
@@ -132,7 +143,9 @@ const UserList: React.FC<UserListProps> = ({
           <div className="relative flex-1 sm:flex-none min-w-[120px]">
             <select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as 'Any' | 'Active' | 'Inactive')}
+              onChange={(e) => {
+                onStatusFilterChange(e.target.value as AdminUsersStatusFilter);
+              }}
               className="w-full px-4 py-1.5 border border-slate-200 rounded-lg text-slate-600 font-semibold text-xs hover:bg-slate-50 cursor-pointer outline-none appearance-none bg-white pr-8"
             >
               <option value="Any">Any Status</option>
@@ -155,9 +168,14 @@ const UserList: React.FC<UserListProps> = ({
         </div>
 
         {/* عرض خلايا الـ allUsersPaginated مباشرة بالأسفل هنا */}
-        <div className="flex-1 overflow-auto">
-          {filteredUsers.length > 0 ? (
-            filteredUsers.map((user) => (
+        <div className="relative flex-1 overflow-auto">
+          {isPageLoading && (
+            <div className="absolute inset-0 z-20 bg-white/60 backdrop-blur-[1px] flex items-start justify-center pt-10">
+              <Loader2 size={22} className="animate-spin text-primary-500" />
+            </div>
+          )}
+          {users.length > 0 ? (
+            users.map((user) => (
               <div
                 key={user.id}
                 onClick={() => setSelectedUser(user)}
@@ -413,6 +431,15 @@ const UserList: React.FC<UserListProps> = ({
 
               </div>
             ))
+          ) : listErrorMessage ? (
+            <div role="alert" className="p-12 text-center text-rose-600 text-sm font-medium">
+              {listErrorMessage}
+            </div>
+          ) : isPageLoading ? (
+            <div className="p-12 text-center text-slate-400 text-sm font-medium flex items-center justify-center gap-2">
+              <Loader2 size={16} className="animate-spin text-primary-500" />
+              {listLoadingMessage || 'Loading users...'}
+            </div>
           ) : (
             <div className="p-12 text-center text-slate-400 text-sm font-medium">
               No users found matching the selected filters.
@@ -422,20 +449,21 @@ const UserList: React.FC<UserListProps> = ({
 
         {/* Pagination Section */}
         <div className="p-4 border-t border-slate-100 flex items-center justify-between text-sm text-slate-500 bg-slate-50/30">
-          <span>
+          <span className="flex items-center gap-2">
             Showing {totalElements === 0 ? 0 : page * size + 1}-{Math.min((page + 1) * size, totalElements)} of {totalElements} users
+            {isPageLoading && <Loader2 size={14} className="animate-spin text-primary-500" />}
           </span>
           <div className="flex gap-2">
             <button
               onClick={() => onPageChange(page - 1)}
-              disabled={page === 0}
+              disabled={isPageLoading || totalElements === 0 || page === 0}
               className="p-2 border border-slate-200 rounded-lg hover:bg-white disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors bg-white shadow-sm"
             >
               <ChevronLeft size={16} />
             </button>
             <button
               onClick={() => onPageChange(page + 1)}
-              disabled={page >= totalPages - 1}
+              disabled={isPageLoading || page >= totalPages - 1}
               className="p-2 border border-slate-200 rounded-lg hover:bg-white disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed transition-colors bg-white shadow-sm"
             >
               <ChevronRight size={16} />
