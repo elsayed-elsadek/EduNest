@@ -178,7 +178,17 @@ const UserList: React.FC<UserListProps> = ({
             users.map((user) => (
               <div
                 key={user.id}
+                role="button"
+                tabIndex={0}
+                aria-pressed={selectedUser?.id === user.id}
                 onClick={() => setSelectedUser(user)}
+                onKeyDown={(e) => {
+                  if (e.target !== e.currentTarget) return;
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setSelectedUser(user);
+                  }
+                }}
                 className={`grid grid-cols-12 gap-4 p-4 items-center border-b border-slate-100 transition-all cursor-pointer hover:bg-slate-50/80 ${
                   selectedUser?.id === user.id
                     ? 'bg-slate-50 border-l-4 border-l-primary-500 shadow-sm'
@@ -272,6 +282,7 @@ const UserList: React.FC<UserListProps> = ({
                     </button>
 
                     <div 
+                      role="presentation"
                       onClick={(e) => e.stopPropagation()}
                       className={`absolute right-0 mt-1.5 w-40 bg-white rounded-xl shadow-lg border border-slate-100 py-1.5 z-30 transition-all duration-200 transform origin-top-right ${
                         activeMenuUserId === user.id 
@@ -396,6 +407,7 @@ const UserList: React.FC<UserListProps> = ({
                         </button>
 
                         <div 
+                          role="presentation"
                           onClick={(e) => e.stopPropagation()}
                           className={`absolute right-0 mt-1.5 w-40 bg-white rounded-xl shadow-lg border border-slate-100 py-1.5 z-30 transition-all duration-200 transform origin-top-right ${
                             activeMenuUserId === user.id 

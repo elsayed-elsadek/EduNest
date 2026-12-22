@@ -66,6 +66,7 @@ const RoomImageModal = ({ roomId, roomName, currentImage, onClose, onUpdated }: 
     <div
       ref={backdropRef}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm"
+      role="presentation"
       onClick={(e) => { if (e.target === backdropRef.current) onClose(); }}
     >
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm mx-4 overflow-hidden">
@@ -80,8 +81,17 @@ const RoomImageModal = ({ roomId, roomName, currentImage, onClose, onUpdated }: 
         <div className="px-6 py-6 flex flex-col items-center gap-4">
           {/* Preview circle */}
           <div
+            role="button"
+            tabIndex={0}
+            aria-label="Select group photo"
             className="relative w-28 h-28 rounded-full overflow-hidden border-4 border-[#2D9CDB]/20 cursor-pointer group"
             onClick={() => inputRef.current?.click()}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                inputRef.current?.click();
+              }
+            }}
           >
             {displaySrc ? (
               <img src={displaySrc} alt={roomName}

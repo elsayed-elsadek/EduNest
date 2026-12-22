@@ -52,7 +52,15 @@ const Avatar: FC<{ name: string; src?: string }> = ({ name, src }) => {
 
 const ChatItem: FC<ChatItemProps> = ({ chat, isActive, onClick }) => (
   <div
+    role="button"
+    tabIndex={0}
     onClick={onClick}
+    onKeyDown={(e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        onClick();
+      }
+    }}
     className={`flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors ${
       isActive ? 'bg-[#E8F3FF]' : 'hover:bg-gray-50'
     }`}

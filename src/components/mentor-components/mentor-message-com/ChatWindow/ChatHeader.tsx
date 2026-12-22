@@ -23,7 +23,16 @@ const Avatar: FC<{
   return (
     <div
       className={`relative ${size} rounded-full overflow-hidden flex-shrink-0 ${onClick ? 'cursor-pointer group' : ''}`}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
       onClick={onClick}
+      onKeyDown={onClick ? (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onClick();
+        }
+      } : undefined}
+      aria-label={onClick ? 'Change group photo' : undefined}
     >
       {fullSrc ? (
         <img src={fullSrc} alt={name} className="w-full h-full object-cover"

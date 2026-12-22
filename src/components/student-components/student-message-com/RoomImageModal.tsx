@@ -18,7 +18,7 @@ const RoomImageModal = ({ roomId, roomName, currentImage, onClose, onUpdated }: 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const backdropRef = useRef<HTMLDialogElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -55,13 +55,10 @@ const RoomImageModal = ({ roomId, roomName, currentImage, onClose, onUpdated }: 
   };
 
   return (
-    <dialog
-      open
+    <div
       ref={backdropRef}
-      aria-modal="true"
-      aria-label={`Change group image for ${roomName}`}
-      tabIndex={-1}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm"
+      role="presentation"
       onClick={(e) => {
         if (e.target === backdropRef.current) onClose();
       }}
@@ -69,7 +66,12 @@ const RoomImageModal = ({ roomId, roomName, currentImage, onClose, onUpdated }: 
         if (e.key === 'Escape') onClose();
       }}
     >
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
+      <dialog
+        open
+        aria-modal="true"
+        aria-label={`Change group image for ${roomName}`}
+        className="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden"
+      >
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
           <h2 className="text-lg font-bold text-gray-900">Change Group Image</h2>
           <button
@@ -150,8 +152,8 @@ const RoomImageModal = ({ roomId, roomName, currentImage, onClose, onUpdated }: 
             Save Image
           </button>
         </div>
-      </div>
-    </dialog>
+      </dialog>
+    </div>
   );
 };
 

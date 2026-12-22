@@ -13,17 +13,19 @@ export const ConfirmPasswordInput: React.FC<Props> = ({
   error,
   password,
 }) => {
+  const inputId = React.useId();
   const isMatch = value.length > 0 && value === password;
 
   return (
     <div className="flex flex-col w-full">
       {/* label */}
-      <label className="text-xs font-medium text-gray-700 mb-2">
+      <label htmlFor={inputId} className="text-xs font-medium text-gray-700 mb-2">
         Confirm Password
       </label>
 
       <div className="relative">
         <input
+          id={inputId}
           type="password"
           value={value}
           onChange={(e) => onChange(e.target.value)}

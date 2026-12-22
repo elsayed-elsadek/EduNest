@@ -135,7 +135,6 @@ export const useLogin = () => {
         // لم يتم إرجاع توكن، نعتبرها محاولة فاشلة
         toast.error(statusMessage || "Login failed. Please check your credentials.");
       }
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (error: unknown) {
       const normalized = startCooldownFromError(error, cooldown.start);
       if (normalized.status === 429 && normalized.retryAfterSeconds !== undefined) {

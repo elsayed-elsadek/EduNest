@@ -173,10 +173,16 @@ const MentorshipTasks: FC = () => {
                 {/* ═══ Header Section ═══ */}
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                   <div>
-                    <div className="flex items-baseline gap-2 cursor-pointer text-gray-600 hover:text-gray-900" onClick={() => navigate(`/mentor/mentorships/${mentorshipId}`)}>
-                      <ArrowLeft size={20} />
-                      <h1 className="text-3xl font-bold text-gray-900">Assignments</h1>
-                    </div>
+                    <h1 className="text-3xl font-bold text-gray-900">
+                      <button
+                        type="button"
+                        className="flex items-center gap-2 cursor-pointer text-gray-600 hover:text-gray-900"
+                        onClick={() => navigate(`/mentor/mentorships/${mentorshipId}`)}
+                      >
+                        <ArrowLeft size={20} />
+                        <span className="text-gray-900">Assignments</span>
+                      </button>
+                    </h1>
                     <p className="text-sm text-gray-500 mt-1">Manage and review all assignments</p>
                   </div>
                 </div>

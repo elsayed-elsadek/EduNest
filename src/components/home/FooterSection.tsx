@@ -81,30 +81,34 @@ const FooterSection: React.FC = memo(() => {
             </div>
 
             <div className="flex gap-3 mt-6">
-              <a
-                href="#"
+              <button
+                type="button"
+                aria-label="Instagram"
                 className="w-8 h-8 flex items-center justify-center bg-gray-700 hover:bg-[var(--primary-500)] rounded-full transition"
               >
                 <Instagram className="w-4 h-4 text-white" />
-              </a>
-              <a
-                href="#"
+              </button>
+              <button
+                type="button"
+                aria-label="LinkedIn"
                 className="w-8 h-8 flex items-center justify-center bg-gray-700 hover:bg-[var(--primary-500)] rounded-full transition"
               >
                 <Linkedin className="w-4 h-4 text-white" />
-              </a>
-              <a
-                href="#"
+              </button>
+              <button
+                type="button"
+                aria-label="Facebook"
                 className="w-8 h-8 flex items-center justify-center bg-gray-700 hover:bg-[var(--primary-500)] rounded-full transition"
               >
                 <Facebook className="w-4 h-4 text-white" />
-              </a>
-              <a
-                href="#"
+              </button>
+              <button
+                type="button"
+                aria-label="Twitter"
                 className="w-8 h-8 flex items-center justify-center bg-gray-700 hover:bg-[var(--primary-500)] rounded-full transition"
               >
                 <Twitter className="w-4 h-4 text-white" />
-              </a>
+              </button>
             </div>
           </div>
 

@@ -68,6 +68,7 @@ const EditProfileModal: FC<EditProfileModalProps> = ({
     /* Backdrop */
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
+      role="presentation"
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       {/* Modal — fixed size, no scroll */}
@@ -93,7 +94,12 @@ const EditProfileModal: FC<EditProfileModalProps> = ({
           {/* Row 1: Avatar + Name + Role */}
           <div className="flex items-center gap-5">
             {/* Avatar */}
-            <div className="relative flex-shrink-0 cursor-pointer group" onClick={handleImageClick}>
+            <button
+              type="button"
+              aria-label="Change profile photo"
+              className="relative flex-shrink-0 cursor-pointer group"
+              onClick={handleImageClick}
+            >
               <div className="w-16 h-16 rounded-full overflow-hidden bg-gray-200 ring-2 ring-offset-2 ring-[#0c2d48]/20 shadow">
                 {form.avatar ? (
                   <img src={form.avatar} alt="avatar" className="w-full h-full object-cover" />
@@ -110,13 +116,14 @@ const EditProfileModal: FC<EditProfileModalProps> = ({
                   <Camera className="w-4 h-4 text-white" />
                 </div>
               )}
-            </div>
+            </button>
 
             {/* Name + Role */}
             <div className="flex-1 grid grid-cols-3 gap-3">
               <div>
-                <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wide block mb-1">First Name</label>
+                <label htmlFor="edit-profile-first-name" className="text-[10px] font-bold text-gray-500 uppercase tracking-wide block mb-1">First Name</label>
                 <input
+                  id="edit-profile-first-name"
                   type="text"
                   value={form.firstName}
                   onChange={e => handleChange('firstName', e.target.value)}
@@ -124,8 +131,9 @@ const EditProfileModal: FC<EditProfileModalProps> = ({
                 />
               </div>
               <div>
-                <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wide block mb-1">Last Name</label>
+                <label htmlFor="edit-profile-last-name" className="text-[10px] font-bold text-gray-500 uppercase tracking-wide block mb-1">Last Name</label>
                 <input
+                  id="edit-profile-last-name"
                   type="text"
                   value={form.lastName}
                   onChange={e => handleChange('lastName', e.target.value)}
@@ -133,8 +141,9 @@ const EditProfileModal: FC<EditProfileModalProps> = ({
                 />
               </div>
               <div>
-                <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wide block mb-1">Job Title</label>
+                <label htmlFor="edit-profile-role" className="text-[10px] font-bold text-gray-500 uppercase tracking-wide block mb-1">Job Title</label>
                 <input
+                  id="edit-profile-role"
                   type="text"
                   value={form.role}
                   onChange={e => handleChange('role', e.target.value)}
@@ -147,8 +156,9 @@ const EditProfileModal: FC<EditProfileModalProps> = ({
 
           {/* Row 2: Bio */}
           <div>
-            <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wide block mb-1.5">Bio</label>
+            <label htmlFor="edit-profile-bio" className="text-[10px] font-bold text-gray-500 uppercase tracking-wide block mb-1.5">Bio</label>
             <textarea
+              id="edit-profile-bio"
               value={form.bio}
               onChange={e => handleChange('bio', e.target.value)}
               rows={3}
@@ -162,7 +172,7 @@ const EditProfileModal: FC<EditProfileModalProps> = ({
 
             {/* Skills */}
             <div>
-              <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wide block mb-1.5">Skills</label>
+              <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wide block mb-1.5">Skills</span>
               <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 min-h-[80px]">
                 <div className="flex flex-wrap gap-1.5 mb-2">
                   {form.skills.map(skill => (
@@ -195,7 +205,7 @@ const EditProfileModal: FC<EditProfileModalProps> = ({
 
             {/* Links */}
             <div>
-              <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wide block mb-1.5">Links</label>
+              <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wide block mb-1.5">Links</span>
               <div className="flex flex-col gap-2">
                 <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">
                   <Github className="w-3.5 h-3.5 text-gray-500 flex-shrink-0" />

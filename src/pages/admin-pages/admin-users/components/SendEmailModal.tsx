@@ -62,6 +62,7 @@ const SendEmailModal: React.FC<SendEmailModalProps> = ({
       {/* Background Overlay */}
       <div 
         className="absolute inset-0 bg-slate-900/40 transition-opacity" 
+        role="presentation"
         onClick={onClose}
       />
 
@@ -91,10 +92,11 @@ const SendEmailModal: React.FC<SendEmailModalProps> = ({
           )}
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+            <label htmlFor="send-email-subject" className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               Email Subject
             </label>
             <input
+              id="send-email-subject"
               type="text"
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
@@ -105,10 +107,11 @@ const SendEmailModal: React.FC<SendEmailModalProps> = ({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+            <label htmlFor="send-email-message" className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               Email Message
             </label>
             <textarea
+              id="send-email-message"
               rows={5}
               value={message}
               onChange={(e) => setMessage(e.target.value)}

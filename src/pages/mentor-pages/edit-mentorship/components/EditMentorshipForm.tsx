@@ -1,5 +1,5 @@
 import type { FC, ChangeEvent, FormEvent, MouseEvent } from 'react';
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import {
     Upload,
     Edit3,
@@ -54,6 +54,26 @@ const EditMentorshipForm: FC<EditMentorshipFormProps> = ({
     const [isAddingTag, setIsAddingTag] = useState(false);
 
     const imageInputRef = useRef<HTMLInputElement>(null);
+    const titleInputRef = useRef<HTMLInputElement>(null);
+    const descInputRef = useRef<HTMLTextAreaElement>(null);
+    const learnInputRef = useRef<HTMLInputElement>(null);
+    const tagInputRef = useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        if (isEditingTitle) titleInputRef.current?.focus();
+    }, [isEditingTitle]);
+
+    useEffect(() => {
+        if (isEditingDesc) descInputRef.current?.focus();
+    }, [isEditingDesc]);
+
+    useEffect(() => {
+        if (isAddingLearn) learnInputRef.current?.focus();
+    }, [isAddingLearn]);
+
+    useEffect(() => {
+        if (isAddingTag) tagInputRef.current?.focus();
+    }, [isAddingTag]);
 
     const handleLearnSubmit = (
         e?: React.KeyboardEvent<HTMLInputElement> | React.FocusEvent<HTMLInputElement> | MouseEvent<HTMLButtonElement>
@@ -121,7 +141,8 @@ const EditMentorshipForm: FC<EditMentorshipFormProps> = ({
                         </button>
                     </div>
                 ) : (
-                    <div 
+                    <button
+                        type="button"
                         className="flex flex-col items-center p-6 text-center text-slate-400 cursor-pointer hover:text-slate-500 transition-colors"
                         onClick={() => imageInputRef.current?.click()}
                     >
@@ -130,7 +151,7 @@ const EditMentorshipForm: FC<EditMentorshipFormProps> = ({
                         </div>
                         <span className="font-semibold text-slate-700">No cover image uploaded</span>
                         <span className="text-xs text-slate-400 mt-1">Recommended size: 1200x400px</span>
-                    </div>
+                    </button>
                 )}
 
                 <button
@@ -161,15 +182,15 @@ const EditMentorshipForm: FC<EditMentorshipFormProps> = ({
                     <div className="bg-white p-6 rounded-[24px] border border-slate-100 shadow-sm">
                         <div className="flex items-start justify-between gap-4 w-full min-w-0">
                             <div className="w-full min-w-0">
-                                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-2">Mentorship Title</label>
+                                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-2">Mentorship Title</span>
                                 {isEditingTitle ? (
                                     <input
+                                        ref={titleInputRef}
                                         type="text"
                                         name="title"
                                         value={formData.title}
                                         onChange={handleInputChange}
                                         onBlur={() => setIsEditingTitle(false)}
-                                        autoFocus
                                         className="text-2xl font-bold text-slate-900 border border-[var(--primary-500)] bg-slate-50/50 rounded-xl px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-[var(--primary-500)]/20"
                                         placeholder="Mentorship Title"
                                         maxLength={50}
@@ -193,14 +214,14 @@ const EditMentorshipForm: FC<EditMentorshipFormProps> = ({
                     <div className="bg-white p-6 rounded-[24px] border border-slate-100 shadow-sm">
                         <div className="flex items-start justify-between gap-4 w-full min-w-0">
                             <div className="w-full min-w-0">
-                                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-2">Description</label>
+                                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-2">Description</span>
                                 {isEditingDesc ? (
                                     <textarea
+                                        ref={descInputRef}
                                         name="description"
                                         value={formData.description}
                                         onChange={handleInputChange}
                                         onBlur={() => setIsEditingDesc(false)}
-                                        autoFocus
                                         maxLength={150}
                                         rows={4}
                                         className="text-sm font-medium text-slate-700 border border-slate-200 bg-slate-50/50 rounded-xl p-3 w-full focus:outline-none focus:border-[var(--primary-500)] focus:ring-2 focus:ring-[var(--primary-500)]/10 resize-none "
@@ -245,13 +266,13 @@ const EditMentorshipForm: FC<EditMentorshipFormProps> = ({
                                 {isAddingLearn ? (
                                     <div className="flex items-center gap-2 w-full min-w-0">
                                         <input
+                                            ref={learnInputRef}
                                             type="text"
                                             value={newLearn}
                                             onChange={(e) => setNewLearn(e.target.value)}
                                             onBlur={handleLearnSubmit}
                                             onKeyDown={handleLearnSubmit}
                                             maxLength={20}
-                                            autoFocus
                                             className="border border-[var(--primary-500)] rounded-xl px-4 py-2.5 text-sm font-semibold focus:outline-none w-full bg-white shadow-inner"
                                             placeholder="Type skill name..."
                                         />
@@ -297,13 +318,13 @@ const EditMentorshipForm: FC<EditMentorshipFormProps> = ({
                                 {isAddingTag ? (
                                     <div className="flex items-center gap-2 min-w-0">
                                         <input
+                                            ref={tagInputRef}
                                             type="text"
                                             value={newTag}
                                             onChange={(e) => setNewTag(e.target.value)}
                                             onBlur={handleTagSubmit}
                                             onKeyDown={handleTagSubmit}
                                             maxLength={20}
-                                            autoFocus
                                             className="border border-[var(--primary-500)] rounded-full px-4 py-1.5 text-xs font-bold focus:outline-none w-[130px]"
                                             placeholder="tag name..."
                                         />

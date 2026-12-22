@@ -67,12 +67,14 @@ const GroupsModal: FC<GroupsModalProps> = ({ mentorshipId, onClose }) => {
       {/* Backdrop */}
       <div
         className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm"
+        role="presentation"
         onClick={onClose}
       />
 
       {/* Modal wrapper */}
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div
+          role="presentation"
           onClick={(e) => e.stopPropagation()}
           className="
             w-full max-w-xl

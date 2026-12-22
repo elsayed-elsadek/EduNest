@@ -209,10 +209,16 @@ const MentorshipSessions: FC = () => {
                 
                 {/* Header Section */}
                 <div className="flex flex-col gap-1 mb-6">
-                    <div className="flex items-center gap-2 cursor-pointer text-gray-400 hover:text-gray-900 transition-colors" onClick={() => window.history.back()}>
-                        <ArrowLeft size={20} className="shrink-0" />
-                        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">Live Sessions</h1>
-                    </div>
+                    <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">
+                        <button
+                            type="button"
+                            className="flex items-center gap-2 cursor-pointer text-gray-400 hover:text-gray-900 transition-colors"
+                            onClick={() => window.history.back()}
+                        >
+                            <ArrowLeft size={20} className="shrink-0" />
+                            <span className="text-gray-900">Live Sessions</span>
+                        </button>
+                    </h1>
                     <p className="text-xs sm:text-sm text-gray-400 font-medium pl-7">Manage and review all scheduled live sessions</p>
                 </div>
 

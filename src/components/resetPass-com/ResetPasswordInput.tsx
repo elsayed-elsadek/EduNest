@@ -15,6 +15,7 @@ export const ResetPasswordInput: React.FC<Props> = ({
   error,
   placeholder = "Enter password",
 }) => {
+  const inputId = React.useId();
   const isValid = value.length >= 8 && passwordRegex.test(value);
   const requirements = [
     { label: "At least 8 characters", met: value.length >= 8 },
@@ -27,10 +28,11 @@ export const ResetPasswordInput: React.FC<Props> = ({
   return (
     <div className="flex flex-col w-full gap-3">
       {/* label */}
-      <label className="text-xs font-medium text-gray-700">Password</label>
+      <label htmlFor={inputId} className="text-xs font-medium text-gray-700">Password</label>
 
       <div className="relative">
         <input
+          id={inputId}
           type="password"
           value={value}
           onChange={(e) => onChange(e.target.value)}

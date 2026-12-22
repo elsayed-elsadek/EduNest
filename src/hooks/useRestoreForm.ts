@@ -113,7 +113,6 @@ export const useRestoreForm = () => {
 
       localStorage.removeItem('restoreEmail');
       navigate('/login');
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (error: unknown) {
       const normalized = startCooldownFromError(error, cooldown.start);
       if (normalized.status === 429) {
@@ -136,7 +135,6 @@ export const useRestoreForm = () => {
     try {
       await sendRestoreOtp(restoreEmail);
       toast.success('OTP resent successfully');
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (error: unknown) {
       const normalized = startCooldownFromError(error, cooldown.start);
       if (normalized.status === 429) {

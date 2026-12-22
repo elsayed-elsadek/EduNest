@@ -33,6 +33,7 @@ const SendNotificationModal: FC<SendNotificationModalProps> = ({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
+      role="presentation"
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-[420px] p-6">
@@ -51,10 +52,11 @@ const SendNotificationModal: FC<SendNotificationModalProps> = ({
         <div className="space-y-4">
           {/* Email */}
           <div>
-            <label className="block text-[11px] font-bold text-gray-400 tracking-widest mb-1.5">
+            <label htmlFor="notif-email" className="block text-[11px] font-bold text-gray-400 tracking-widest mb-1.5">
               EMAIL ADDRESS
             </label>
             <input
+              id="notif-email"
               className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-[13.5px]
                          text-gray-900 outline-none focus:border-[#0f5e8b] transition-colors"
               value={form.email}
@@ -64,10 +66,11 @@ const SendNotificationModal: FC<SendNotificationModalProps> = ({
 
           {/* Title */}
           <div>
-            <label className="block text-[11px] font-bold text-gray-400 tracking-widest mb-1.5">
+            <label htmlFor="notif-title" className="block text-[11px] font-bold text-gray-400 tracking-widest mb-1.5">
               NOTIFICATION TITLE
             </label>
             <input
+              id="notif-title"
               className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-[13.5px]
                          text-gray-900 placeholder:text-gray-300 outline-none
                          focus:border-[#0f5e8b] transition-colors"
@@ -79,10 +82,11 @@ const SendNotificationModal: FC<SendNotificationModalProps> = ({
 
           {/* Type */}
           <div>
-            <label className="block text-[11px] font-bold text-gray-400 tracking-widest mb-1.5">
+            <label htmlFor="notif-type" className="block text-[11px] font-bold text-gray-400 tracking-widest mb-1.5">
               NOTIFICATION TYPE
             </label>
             <select
+              id="notif-type"
               className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-[13.5px]
                          text-gray-900 outline-none focus:border-[#0f5e8b] transition-colors bg-white"
               value={form.type}
@@ -94,10 +98,11 @@ const SendNotificationModal: FC<SendNotificationModalProps> = ({
 
           {/* Content */}
           <div>
-            <label className="block text-[11px] font-bold text-gray-400 tracking-widest mb-1.5">
+            <label htmlFor="notif-content" className="block text-[11px] font-bold text-gray-400 tracking-widest mb-1.5">
               CONTENT
             </label>
             <textarea
+              id="notif-content"
               rows={4}
               className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-[13.5px]
                          text-gray-900 placeholder:text-gray-300 outline-none resize-none

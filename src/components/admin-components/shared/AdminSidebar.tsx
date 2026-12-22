@@ -95,6 +95,7 @@ const AdminSidebar: FC<AdminSidebarProps> = ({ isOpen, onClose }) => {
           {/* Overlay */}
           <div
             className="absolute inset-0 bg-black/40"
+            role="presentation"
             onClick={onClose}
           />
           {/* Drawer */}

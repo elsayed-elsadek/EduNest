@@ -112,14 +112,16 @@ const TaskDetail: FC = () => {
                 {/* ─── Header Section ─── */}
                 <header className="flex flex-col md:flex-row md:items-end justify-between gap-6">
                     <div className="space-y-3">
-                        <div
-                         className="flex items-baseline gap-2 cursor-pointer text-gray-600 hover:text-gray-900 mb-2"
-                          onClick={() => navigate(-1)}>
+                        <h1 className="text-3xl md:text-3xl font-bold text-slate-900 tracking-tight mb-2">
+                          <button
+                            type="button"
+                            className="flex items-baseline gap-2 cursor-pointer text-gray-600 hover:text-gray-900"
+                            onClick={() => navigate(-1)}
+                          >
                             <ArrowLeft size={20} />
-                            <h1 className="text-3xl md:text-3xl font-bold text-slate-900 tracking-tight">
-                                {stats?.taskTitle || 'Untitled Mission'}
-                            </h1>
-                        </div>
+                            <span className="text-slate-900">{stats?.taskTitle || 'Untitled Mission'}</span>
+                          </button>
+                        </h1>
                         <div className="flex flex-col gap-2">
                             <p className="text-slate-600">{taskDescription || ''}</p>
                         </div>

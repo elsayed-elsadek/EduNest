@@ -18,9 +18,9 @@ const EmailSettings: FC<EmailSettingsProps> = ({
     {/* Email Row */}
     <div className="flex flex-col sm:flex-row sm:items-end gap-4 sm:gap-6">
       <div className="flex-1 min-w-0">
-        <label className="block text-[10px] font-bold text-gray-400 tracking-widest uppercase mb-2">
+        <span className="block text-[10px] font-bold text-gray-400 tracking-widest uppercase mb-2">
           Current Primary Email
-        </label>
+        </span>
         <div className="flex items-center gap-3 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl w-full sm:max-w-xs">
           <AtSign className="w-4 h-4 text-gray-400 flex-shrink-0" />
           <span className="text-sm text-gray-700 truncate">{currentEmail}</span>

@@ -78,6 +78,7 @@ const CreateBadgeModal: React.FC<CreateBadgeModalProps> = ({
       {/* Background Overlay */}
       <div 
         className="absolute inset-0 bg-slate-900/40 transition-opacity" 
+        role="presentation"
         onClick={onClose}
       />
 
@@ -108,10 +109,11 @@ const CreateBadgeModal: React.FC<CreateBadgeModalProps> = ({
 
           {/* Badge Name */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+            <label htmlFor="create-badge-name" className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               Badge Name
             </label>
             <input
+              id="create-badge-name"
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -123,11 +125,12 @@ const CreateBadgeModal: React.FC<CreateBadgeModalProps> = ({
 
           {/* Select Type */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+            <label htmlFor="create-badge-type" className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               Select Badge Type
             </label>
             <div className="relative">
               <select
+                id="create-badge-type"
                 value={type}
                 onChange={(e) => setType(e.target.value as typeof BADGE_TYPES[number]['value'])}
                 className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:border-[var(--primary-500)] focus:ring-2 focus:ring-[var(--primary-500)]/10 transition-all appearance-none cursor-pointer"
@@ -158,10 +161,11 @@ const CreateBadgeModal: React.FC<CreateBadgeModalProps> = ({
 
           {/* Description */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+            <label htmlFor="create-badge-description" className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               Description
             </label>
             <textarea
+              id="create-badge-description"
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}

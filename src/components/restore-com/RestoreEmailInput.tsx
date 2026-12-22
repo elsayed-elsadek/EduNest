@@ -11,12 +11,14 @@ const RestoreEmailInput: React.FC<RestoreEmailInputProps> = ({
   onChange,
   error
 }) => {
+  const inputId = React.useId();
   return (
     <div className="space-y-2">
-      <label className="block text-sm font-medium text-gray-700">
+      <label htmlFor={inputId} className="block text-sm font-medium text-gray-700">
         Email Address
       </label>
       <input
+        id={inputId}
         type="email"
         value={value}
         onChange={onChange}

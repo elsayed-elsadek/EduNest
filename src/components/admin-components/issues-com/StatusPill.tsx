@@ -31,17 +31,21 @@ const StatusPill: FC<StatusPillProps> = ({ status, onChange, size = 'sm' }) => {
     return () => document.removeEventListener('mousedown', handler);
   }, [open]);
 
-  const pill = (
-    <span
-      className={`inline-flex items-center gap-1 font-semibold tracking-wide rounded
+  const pillClass = `inline-flex items-center gap-1 font-semibold tracking-wide rounded
                   ${size === 'md' ? 'text-[12px] px-2.5 py-1' : 'text-[11px] px-2 py-0.5'}
-                  ${cfg.pill}
-                  ${interactive ? 'cursor-pointer select-none' : ''}`}
-      onClick={() => interactive && setOpen(p => !p)}
+                  ${cfg.pill}`;
+  const pill = interactive ? (
+    <button
+      type="button"
+      className={`${pillClass} cursor-pointer select-none`}
+      onClick={() => setOpen(p => !p)}
+      aria-expanded={open}
     >
       {cfg.label.toUpperCase()}
-      {interactive && <ChevronDown size={11} className="shrink-0" />}
-    </span>
+      <ChevronDown size={11} className="shrink-0" />
+    </button>
+  ) : (
+    <span className={pillClass}>{cfg.label.toUpperCase()}</span>
   );
 
   if (!interactive) return pill;
