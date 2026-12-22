@@ -1,12 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   useAdminUsersDashboard,
   useAdminUsersRoleCount,
+  useAdminUsersByRole,
+  useAdminUsersStatusScan,
+  AdminUsersStatusScanLimitError,
+  ADMIN_USERS_STATUS_SCAN_MAX_USERS,
   useAdminUserDetails,
   ADMIN_USER_DETAILS_KEY
 } from '../../../services/admin-role-service/Admindashboardservice';
-import type { UserSummaryData } from '../../../types/admin-role-types/admin-dash.types';
+import type {
+  AdminUsersDashboardSummaryResponse,
+  AdminUsersMainFilter,
+  AdminUsersRoleFilter,
+  AdminUsersStatusFilter,
+  UserSummaryData,
+} from '../../../types/admin-role-types/admin-dash.types';
+import { deriveAdminUsersCriteria } from './userListFilters';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import {  Bell, ChevronDown, Loader2, X, Github, Linkedin, Globe, Award, Trash2 } from 'lucide-react';
 import UserList from './components/UserList';
@@ -36,6 +47,9 @@ const Users: React.FC = () => {
   const size = 4;
   const [months, setMonths] = useState(6);
   const [period, setPeriod] = useState<'Monthly' | 'Yearly'>('Monthly');
+  const [mainFilter, setMainFilter] = useState<AdminUsersMainFilter>('All');
+  const [roleFilter, setRoleFilter] = useState<AdminUsersRoleFilter>('All');
+  const [statusFilter, setStatusFilter] = useState<AdminUsersStatusFilter>('Any');
   const [selectedUser, setSelectedUser] = useState<UserSummaryData | null>(null);
   const [isNotifModalOpen, setIsNotifModalOpen] = useState(false);
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
@@ -45,11 +59,41 @@ const Users: React.FC = () => {
   const [badgesListUser, setBadgesListUser] = useState<UserSummaryData | null>(null);
   const [isCreateBadgeModalOpen, setIsCreateBadgeModalOpen] = useState(false);
   const [isDeleteBadgeModalOpen, setIsDeleteBadgeModalOpen] = useState(false);
+  const [lastOverviewSummary, setLastOverviewSummary] = useState<
+    AdminUsersDashboardSummaryResponse['apiResponse']['dashboardSummary'] | null
+  >(null);
 
   const queryClient = useQueryClient();
 
-  // جلب البيانات من الـ API
-  const { data, isLoading, isFetching, isError } = useAdminUsersDashboard(months, page, size);
+  const criteria = useMemo(
+    () => deriveAdminUsersCriteria(mainFilter, roleFilter, statusFilter),
+    [mainFilter, roleFilter, statusFilter],
+  );
+  const usesDashboardList = !criteria.hasConflict && criteria.role === null && criteria.status === null;
+  const usesRoleList = !criteria.hasConflict && criteria.role !== null && criteria.status === null;
+  const usesStatusScan = !criteria.hasConflict && criteria.status !== null;
+
+  const handleMainFilterChange = (nextFilter: AdminUsersMainFilter) => {
+    setMainFilter(nextFilter);
+    setPage(0);
+  };
+
+  const handleRoleFilterChange = (nextFilter: AdminUsersRoleFilter) => {
+    setRoleFilter(nextFilter);
+    setPage(0);
+  };
+
+  const handleStatusFilterChange = (nextFilter: AdminUsersStatusFilter) => {
+    setStatusFilter(nextFilter);
+    setPage(0);
+  };
+
+  // When the list uses a different endpoint, keep a lightweight dashboard query
+  // for the chart and the global unfiltered All Users counter.
+  const dashboardPage = usesDashboardList ? page : 0;
+  const dashboardSize = usesDashboardList ? size : 1;
+  const dashboardQuery = useAdminUsersDashboard(months, dashboardPage, dashboardSize);
+
   const {
     data: totalMentors,
     isLoading: isMentorsCountLoading,
@@ -61,13 +105,137 @@ const Users: React.FC = () => {
     isError: isStudentsCountError,
   } = useAdminUsersRoleCount('STUDENT');
 
-  const dashboardSummary = data?.apiResponse?.dashboardSummary;
-  const monthlyUsers = dashboardSummary?.monthlyUsers || [];
+  const roleListQuery = useAdminUsersByRole(
+    usesRoleList ? criteria.role : null,
+    page,
+    size,
+  );
+  const statusScanQuery = useAdminUsersStatusScan(
+    usesStatusScan ? criteria.role : null,
+    usesStatusScan ? criteria.status : null,
+  );
+
+  const dashboardSummary = dashboardQuery.data?.apiResponse?.dashboardSummary;
+
+  useEffect(() => {
+    if (dashboardSummary) {
+      setLastOverviewSummary(dashboardSummary);
+    }
+  }, [dashboardSummary]);
+
+  const overviewSummary = dashboardSummary ?? lastOverviewSummary;
+  const monthlyUsers = overviewSummary?.monthlyUsers || [];
   const allUsersPaginated = dashboardSummary?.allUsersPaginated;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const users = allUsersPaginated?.content || [];
-  const totalElements = allUsersPaginated?.totalElements || 0;
-  const totalPages = allUsersPaginated?.totalPages || 1;
+  const allUsersCount = overviewSummary?.allUsersPaginated?.totalElements ?? 0;
+
+  const listState = useMemo(() => {
+    let users: UserSummaryData[] = [];
+    let totalElements = 0;
+    let totalPages = 0;
+    let isPageLoading = false;
+    let listErrorMessage: string | null = null;
+    let listLoadingMessage: string | null = null;
+
+    if (criteria.hasConflict) {
+      // Contradictory filters represent an empty intersection.
+    } else if (usesDashboardList) {
+      const dashboardPageData = allUsersPaginated;
+      const placeholderHasMismatchedSize =
+        dashboardQuery.isPlaceholderData && dashboardPageData?.size !== size;
+      const placeholderHasMismatchedPage =
+        dashboardQuery.isPlaceholderData && dashboardPageData?.page !== page;
+
+      if (dashboardPageData && !placeholderHasMismatchedSize) {
+        totalElements = dashboardPageData.totalElements || 0;
+        totalPages = dashboardPageData.totalPages || 0;
+        users = placeholderHasMismatchedPage ? [] : dashboardPageData.content || [];
+      }
+
+      isPageLoading = dashboardQuery.isFetching;
+      if (dashboardQuery.isError) {
+        users = [];
+        totalElements = 0;
+        totalPages = 0;
+        isPageLoading = false;
+        listErrorMessage = 'Unable to load users. Please try again.';
+      }
+    } else if (usesRoleList) {
+      const rolePageData = roleListQuery.data;
+      if (rolePageData) {
+        users = rolePageData.content;
+        totalElements = rolePageData.totalElements;
+        totalPages = rolePageData.totalPages;
+      }
+
+      isPageLoading = roleListQuery.isFetching;
+      if (roleListQuery.isError) {
+        users = [];
+        totalElements = 0;
+        totalPages = 0;
+        isPageLoading = false;
+        listErrorMessage = 'Unable to load users for the selected role. Please try again.';
+      }
+    } else if (usesStatusScan) {
+      const scannedUsers = statusScanQuery.data;
+      if (scannedUsers) {
+        totalElements = scannedUsers.length;
+        totalPages = Math.ceil(totalElements / size);
+        users = scannedUsers.slice(page * size, (page + 1) * size);
+      }
+
+      isPageLoading = statusScanQuery.isFetching;
+      listLoadingMessage = statusScanQuery.isFetching
+        ? 'Scanning all matching users for this status filter...'
+        : null;
+
+      if (statusScanQuery.isError) {
+        users = [];
+        totalElements = 0;
+        totalPages = 0;
+        isPageLoading = false;
+        listLoadingMessage = null;
+        listErrorMessage = statusScanQuery.error instanceof AdminUsersStatusScanLimitError
+          ? `Status filtering is unavailable because the required scan exceeds the ${ADMIN_USERS_STATUS_SCAN_MAX_USERS}-user limit. Select a role to narrow the list or clear the status filter.`
+          : 'Unable to load users for the selected status filter. Please try again.';
+      }
+    }
+
+    return {
+      users,
+      totalElements,
+      totalPages,
+      isPageLoading,
+      listErrorMessage,
+      listLoadingMessage,
+    };
+  }, [
+    criteria,
+    usesDashboardList,
+    usesRoleList,
+    usesStatusScan,
+    allUsersPaginated,
+    dashboardQuery.isPlaceholderData,
+    dashboardQuery.isFetching,
+    dashboardQuery.isError,
+    roleListQuery.data,
+    roleListQuery.isFetching,
+    roleListQuery.isError,
+    statusScanQuery.data,
+    statusScanQuery.isFetching,
+    statusScanQuery.isError,
+    statusScanQuery.error,
+    page,
+    size,
+  ]);
+
+  const {
+    users,
+    totalElements,
+    totalPages,
+    isPageLoading,
+    listErrorMessage,
+    listLoadingMessage,
+  } = listState;
 
   // مزامنة المستخدم المحدد مع الصفحة الحالية:
   // - على الشاشات الكبيرة جداً (Desktop XL) يتم اختيار أول مستخدم في الصفحة.
@@ -103,7 +271,7 @@ const Users: React.FC = () => {
   const userDetails = mentorDetails || studentDetails;
   const isStudent = selectedUser?.roleName === 'STUDENT' || !!studentDetails;
 
-  if (isLoading) {
+  if (dashboardQuery.isLoading && !overviewSummary) {
     return (
       <div className="p-8 flex justify-center items-center h-screen text-slate-500 gap-2">
         <Loader2 className="animate-spin text-primary-500" /> Loading user directory...
@@ -111,7 +279,7 @@ const Users: React.FC = () => {
     );
   }
 
-  if (isError || !data) {
+  if (!overviewSummary) {
     return <div className="p-8 flex justify-center items-center h-screen text-red-500">Error loading user directory data.</div>;
   }
 
@@ -448,7 +616,16 @@ const Users: React.FC = () => {
               size={size}
               totalElements={totalElements}
               totalPages={totalPages}
-              isPageLoading={isFetching}
+              allUsersCount={allUsersCount}
+              isPageLoading={isPageLoading}
+              listErrorMessage={listErrorMessage}
+              listLoadingMessage={listLoadingMessage}
+              mainFilter={mainFilter}
+              roleFilter={roleFilter}
+              statusFilter={statusFilter}
+              onMainFilterChange={handleMainFilterChange}
+              onRoleFilterChange={handleRoleFilterChange}
+              onStatusFilterChange={handleStatusFilterChange}
               mentorCount={totalMentors}
               isMentorCountLoading={isMentorsCountLoading}
               isMentorCountError={isMentorsCountError}

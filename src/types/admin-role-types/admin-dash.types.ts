@@ -59,6 +59,19 @@ export interface UserSummaryData {
   profileImageUrl: string | null;
 }
 
+export type AdminUsersMainFilter = 'All' | 'Mentors' | 'Students' | 'Banned';
+export type AdminUsersRoleFilter = 'All' | 'MENTOR' | 'STUDENT';
+export type AdminUsersStatusFilter = 'Any' | 'Active' | 'Inactive';
+export type AdminUsersEffectiveStatus = 'ACTIVE' | 'INACTIVE';
+
+export interface AdminUsersListPage {
+  content: UserSummaryData[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
 export interface MonthlyUserStat {
   month: string;
   year: number;

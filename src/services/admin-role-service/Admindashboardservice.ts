@@ -13,6 +13,9 @@ import type {
   ActivityType,
   AdminUsersDashboardSummaryResponse,
   AdminUsersByRoleResponse,
+  AdminUsersEffectiveStatus,
+  AdminUsersListPage,
+  UserSummaryData,
 } from '../../types/admin-role-types/admin-dash.types';
 
 export interface UserDetailsResponse {
@@ -207,6 +210,191 @@ export const useAdminUsersRoleCount = (roleName: AdminUsersRoleCountRole) => {
     staleTime: 5 * 60 * 1000,
     gcTime: 15 * 60 * 1000,
     refetchOnWindowFocus: false,
+  });
+};
+
+// ── Users List by Role ───────────────────────────────────────────────────────
+export const ADMIN_USERS_ROLE_LIST_KEY = ['admin', 'users', 'role-list'] as const;
+
+const parseAdminUsersPage = (raw: unknown, context: string): AdminUsersListPage => {
+  if (!raw || typeof raw !== 'object') {
+    throw new Error(`Invalid ${context} response`);
+  }
+
+  const candidate = raw as Partial<AdminUsersListPage>;
+  const valid =
+    Array.isArray(candidate.content) &&
+    typeof candidate.page === 'number' &&
+    Number.isInteger(candidate.page) &&
+    candidate.page >= 0 &&
+    typeof candidate.size === 'number' &&
+    Number.isInteger(candidate.size) &&
+    candidate.size > 0 &&
+    typeof candidate.totalElements === 'number' &&
+    Number.isInteger(candidate.totalElements) &&
+    candidate.totalElements >= 0 &&
+    typeof candidate.totalPages === 'number' &&
+    Number.isInteger(candidate.totalPages) &&
+    candidate.totalPages >= 0;
+
+  if (!valid) {
+    throw new Error(`Invalid ${context} response`);
+  }
+
+  return {
+    content: candidate.content as UserSummaryData[],
+    page: candidate.page as number,
+    size: candidate.size as number,
+    totalElements: candidate.totalElements as number,
+    totalPages: candidate.totalPages as number,
+  };
+};
+
+const fetchAdminUsersByRolePage = async (
+  roleName: AdminUsersRoleCountRole,
+  page: number,
+  size: number,
+): Promise<AdminUsersListPage> => {
+  const { data } = await api.get<AdminUsersByRoleResponse>(
+    `api/v1/admin/users/role/${encodeURIComponent(roleName)}`,
+    { params: { page, size } },
+  );
+  return parseAdminUsersPage(data?.apiResponse?.users, `role ${roleName} users`);
+};
+
+export const useAdminUsersByRole = (
+  roleName: AdminUsersRoleCountRole | null,
+  page = 0,
+  size = 10,
+) => {
+  return useQuery<AdminUsersListPage>({
+    queryKey: [...ADMIN_USERS_ROLE_LIST_KEY, { roleName, page, size }],
+    queryFn: () => {
+      if (!roleName) {
+        throw new Error('Role is required');
+      }
+      return fetchAdminUsersByRolePage(roleName, page, size);
+    },
+    enabled: roleName !== null,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 15 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    placeholderData: (previousData, previousQuery) => {
+      if (!previousData || !previousQuery) return undefined;
+      const previousParams = previousQuery.queryKey[3] as
+        | { roleName?: string | null; size?: number }
+        | undefined;
+      if (
+        previousQuery.queryKey[2] !== 'role-list' ||
+        previousParams?.roleName !== roleName ||
+        previousParams?.size !== size
+      ) {
+        return undefined;
+      }
+      return previousData;
+    },
+  });
+};
+
+// ── Users List by Status (bounded client-side scan) ──────────────────────────
+export const ADMIN_USERS_STATUS_SCAN_KEY = ['admin', 'users', 'status-scan'] as const;
+export const ADMIN_USERS_STATUS_SCAN_PAGE_SIZE = 50;
+
+/**
+ * Status/ban filtering has no backend parameter. Scanning more than 500 users
+ * (10 pages of 50) would multiply API requests, latency, and memory pressure,
+ * so this conservative cap is kept in one configurable constant.
+ */
+export const ADMIN_USERS_STATUS_SCAN_MAX_USERS = 500;
+
+export class AdminUsersStatusScanLimitError extends Error {
+  readonly totalUsers: number;
+  readonly maxUsers: number;
+
+  constructor(totalUsers: number, maxUsers: number) {
+    super(`Status filtering requires scanning ${totalUsers} users, exceeding the ${maxUsers}-user limit.`);
+    this.name = 'AdminUsersStatusScanLimitError';
+    this.totalUsers = totalUsers;
+    this.maxUsers = maxUsers;
+  }
+}
+
+const fetchAdminUsersStatusScan = async (
+  roleName: AdminUsersRoleCountRole | null,
+  status: AdminUsersEffectiveStatus,
+): Promise<UserSummaryData[]> => {
+  const maxPages = Math.ceil(ADMIN_USERS_STATUS_SCAN_MAX_USERS / ADMIN_USERS_STATUS_SCAN_PAGE_SIZE);
+
+  const fetchScanPage = async (page: number): Promise<AdminUsersListPage> => {
+    if (roleName) {
+      return fetchAdminUsersByRolePage(roleName, page, ADMIN_USERS_STATUS_SCAN_PAGE_SIZE);
+    }
+
+    const { data } = await api.get<AdminUsersDashboardSummaryResponse>(
+      'api/v1/admin/users/dashboard-summary',
+      { params: { months: 6, page, size: ADMIN_USERS_STATUS_SCAN_PAGE_SIZE } },
+    );
+    return parseAdminUsersPage(
+      data?.apiResponse?.dashboardSummary?.allUsersPaginated,
+      'all users status scan',
+    );
+  };
+
+  const firstPage = await fetchScanPage(0);
+  if (
+    firstPage.totalElements > ADMIN_USERS_STATUS_SCAN_MAX_USERS ||
+    firstPage.totalPages > maxPages
+  ) {
+    throw new AdminUsersStatusScanLimitError(
+      firstPage.totalElements,
+      ADMIN_USERS_STATUS_SCAN_MAX_USERS,
+    );
+  }
+
+  const allUsers = [...firstPage.content];
+
+  for (let page = 1; page < firstPage.totalPages; page += 1) {
+    const nextPage = await fetchScanPage(page);
+    if (
+      nextPage.totalElements > ADMIN_USERS_STATUS_SCAN_MAX_USERS ||
+      nextPage.totalPages > maxPages
+    ) {
+      throw new AdminUsersStatusScanLimitError(
+        nextPage.totalElements,
+        ADMIN_USERS_STATUS_SCAN_MAX_USERS,
+      );
+    }
+    allUsers.push(...nextPage.content);
+    if (allUsers.length > ADMIN_USERS_STATUS_SCAN_MAX_USERS) {
+      throw new AdminUsersStatusScanLimitError(
+        allUsers.length,
+        ADMIN_USERS_STATUS_SCAN_MAX_USERS,
+      );
+    }
+  }
+
+  return allUsers.filter((user) =>
+    status === 'ACTIVE' ? user.enabled === true : user.enabled === false,
+  );
+};
+
+export const useAdminUsersStatusScan = (
+  roleName: AdminUsersRoleCountRole | null,
+  status: AdminUsersEffectiveStatus | null,
+) => {
+  return useQuery<UserSummaryData[]>({
+    queryKey: [...ADMIN_USERS_STATUS_SCAN_KEY, { role: roleName ?? 'ALL', status }],
+    queryFn: () => {
+      if (!status) {
+        throw new Error('Status is required');
+      }
+      return fetchAdminUsersStatusScan(roleName, status);
+    },
+    enabled: status !== null,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 15 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    placeholderData: () => undefined,
   });
 };
 
