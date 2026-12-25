@@ -3,6 +3,8 @@ import { PlayCircle, Video, X, ExternalLink } from 'lucide-react';
 import type { ContentItem } from '../../../../types/student-role-types/studentMentorshipTypes';
 import sessionImg from '../../../../assets/studentImgs/liveSession.webp';
 import { isSafeExternalUrl, openExternalUrl } from '../../../../utils/safeExternalUrl';
+import { useLiveSession } from '../../../../services/mentorshipsContent/liveSession';
+import { resolveSessionState, type ResolvedSessionState } from '../utils/sessionStatus';
 
 interface ContentHeroProps {
   item: ContentItem;
@@ -22,6 +24,19 @@ const ContentHero = ({
   isJoining 
 }: ContentHeroProps) => {
   const openedRef = useRef(false);
+  const { data: sessionDetails, isLoading, isError } = useLiveSession(item.id);
+
+  const resolvedSessionState: ResolvedSessionState = isLoading || isError || !sessionDetails
+    ? 'UNKNOWN'
+    : resolveSessionState(sessionDetails.sessionStatus);
+  const canJoin = resolvedSessionState === 'LIVE';
+  const statusLabel = {
+    UPCOMING: 'Upcoming',
+    LIVE: 'LIVE NOW',
+    ENDED: 'Ended',
+    CANCELLED: 'Cancelled',
+    UNKNOWN: isLoading ? 'Checking availability...' : 'Unavailable',
+  }[resolvedSessionState];
 
   useEffect(() => {
     // Fallback: if tab wasn't opened yet, open once when session becomes active.
@@ -30,8 +45,6 @@ const ContentHero = ({
       openExternalUrl(meetingUrl);
     }
   }, [showIframe, meetingUrl]);
-
-  const isLive = item.type.toUpperCase().includes('LIVE') || item.type.toUpperCase().includes('SESSION');
 
   if (showIframe && meetingUrl) {
     return (
@@ -50,9 +63,9 @@ const ContentHero = ({
             </div>
           </div>
 
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-red-500/10 border border-red-500/20 rounded-full text-red-500 text-xs font-bold tracking-wider mb-4 shadow-sm">
-            <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-            LIVE NOW
+          <div className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wider mb-4 shadow-sm ${canJoin ? 'bg-red-500/10 border border-red-500/20 text-red-500' : 'bg-slate-500/10 border border-slate-500/20 text-slate-300'}`}>
+            <span className={`w-2 h-2 rounded-full ${canJoin ? 'bg-red-500 animate-pulse' : 'bg-slate-400'}`} />
+            {statusLabel}
           </div>
 
           <h2 className="text-xl sm:text-2xl font-bold mb-2 tracking-tight text-slate-100">
@@ -94,15 +107,15 @@ const ContentHero = ({
       <div className="absolute inset-0 bg-black/60" />
       <div className="absolute inset-0 bg-gradient-to-br from-slate-900/60 to-slate-800/70" />
       
-      {isLive && (
-        <div className="absolute top-6 left-6 flex items-center gap-2 bg-red-600 px-3 py-1 rounded-full text-xs font-bold animate-pulse">
-          <span className="w-2 h-2 bg-white rounded-full" /> LIVE NOW
-        </div>
-      )}
+      <div className={`absolute top-6 left-6 flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold ${canJoin ? 'bg-red-600 animate-pulse' : 'bg-slate-700/90'}`}>
+        <span className={`w-2 h-2 rounded-full ${canJoin ? 'bg-white' : 'bg-slate-300'}`} /> {statusLabel}
+      </div>
 
       <div className="relative z-10 flex flex-col items-center">
         <PlayCircle className="w-12 sm:w-16 h-16 text-white mb-4 sm:mb-6 opacity-50 hidden md:flex " />
-        <h2 className="text-xl sm:text-2xl font-bold mb-2">Live Session Starting Soon</h2>
+        <h2 className="text-xl sm:text-2xl font-bold mb-2">
+          {resolvedSessionState === 'ENDED' ? 'This Live Session Has Ended' : 'Live Session Starting Soon'}
+        </h2>
         <p className="text-slate-300 text-sm sm:text-base mb-6 sm:mb-8 max-w-md hidden md:flex">
           Join the stream to participate in the interactive discussion with the mentor.
         </p>
@@ -113,9 +126,9 @@ const ContentHero = ({
               openedRef.current = true;
               openExternalUrl(meetingUrl);
             }
-            onJoinSession(item.id);
+            if (canJoin) onJoinSession(item.id);
           }}
-          disabled={isJoining}
+          disabled={isJoining || !canJoin}
           className="bg-[var(--primary-500)] hover:bg-[var(--primary-dark)] disabled:opacity-50 disabled:cursor-not-allowed text-white px-6 py-3 sm:px-8 sm:py-4 rounded-2xl font-bold flex items-center gap-2 transition-transform hover:scale-105 text-sm sm:text-base"
         >
           <Video className="w-4 h-4 sm:w-5 sm:h-5" /> 
