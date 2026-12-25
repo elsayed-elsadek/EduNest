@@ -6,13 +6,14 @@ import { useMentorshipLeaderboard } from '../../../../services/student-roleServi
 import LeaderboardRow from './components/LeaderboardRow';
 import Pagination from '../../../../components/student-components/mentorships/Pagination';
 import type { LeaderboardStudent } from '../../../../types/student-role-types/mentorshipLeaderboardTypes';
+import { isValidMentorshipId } from '../../../../services/student-roleService/checkoutReturn';
 
 const PAGE_SIZE = 10;
 
 const LeaderBoard: FC = () => {
   const { mentorshipId } = useParams();
-  const normalizedId = Number(mentorshipId ?? '');
-  const hasValidId = Number.isFinite(normalizedId) && normalizedId > 0;
+  const normalizedId = mentorshipId?.trim() ?? '';
+  const hasValidId = isValidMentorshipId(normalizedId);
 
   const [page, setPage] = useState(0);
   const { data, isLoading } = useMentorshipLeaderboard(normalizedId, hasValidId, page, PAGE_SIZE);
