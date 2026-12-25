@@ -13,9 +13,9 @@ function buildMentorship(overrides: Partial<Mentorship['stats']['lect']> = {}): 
     thumbnail: '',
     level: 'INTERMEDIATE',
     category: 'Frontend',
-    progress: 42,
+    progress: 37,
     currentWeek: 1,
-    statusLabel: '42% done',
+    statusLabel: '37% done',
     statusType: 'UPCOMING',
     status: 'ACTIVE',
     stats: {
@@ -69,8 +69,30 @@ describe('MentorshipCard progress display', () => {
       <MentorshipCard mentorship={buildMentorship()} onContinue={vi.fn()} />
     );
 
-    expect(screen.getByText('42%')).toBeInTheDocument();
-    const progressBar = container.querySelector('div[style*="width: 42%"]');
+    expect(screen.getByText('37%')).toBeInTheDocument();
+    const progressBar = container.querySelector('div[style*="width: 37%"]');
     expect(progressBar).not.toBeNull();
+  });
+
+  it('keeps progress independent for different mentorship cards', () => {
+    const first = buildMentorship();
+    const second = {
+      ...buildMentorship(),
+      id: 'second-mentorship',
+      progress: 81,
+      statusLabel: '81% done',
+    };
+
+    const { container } = render(
+      <>
+        <MentorshipCard mentorship={first} onContinue={vi.fn()} />
+        <MentorshipCard mentorship={second} onContinue={vi.fn()} />
+      </>
+    );
+
+    expect(screen.getByText('37%')).toBeInTheDocument();
+    expect(screen.getByText('81%')).toBeInTheDocument();
+    expect(container.querySelector('div[style*="width: 37%"]')).not.toBeNull();
+    expect(container.querySelector('div[style*="width: 81%"]')).not.toBeNull();
   });
 });

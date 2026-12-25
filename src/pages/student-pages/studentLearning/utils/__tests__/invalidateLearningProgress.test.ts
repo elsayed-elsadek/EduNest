@@ -14,10 +14,10 @@ function makeClient() {
 }
 
 describe('invalidateLearningProgress', () => {
-  it('invalidates the mentorship content, overview, week content and MyLearning roots', () => {
+  it('invalidates the mentorship content, overview, week content and MyLearning roots', async () => {
     const { queryClient, invalidateSpy } = makeClient();
 
-    invalidateLearningProgress(queryClient, {
+    await invalidateLearningProgress(queryClient, {
       mentorshipId: MENTORSHIP_ID,
       weekId: WEEK_ID,
     });
@@ -40,10 +40,10 @@ describe('invalidateLearningProgress', () => {
     });
   });
 
-  it('still refreshes MyLearning when no mentorship/week scope is known', () => {
+  it('still refreshes MyLearning when no mentorship/week scope is known', async () => {
     const { queryClient, invalidateSpy } = makeClient();
 
-    invalidateLearningProgress(queryClient);
+    await invalidateLearningProgress(queryClient);
 
     expect(invalidateSpy).toHaveBeenCalledTimes(2);
     expect(invalidateSpy).toHaveBeenCalledWith({
@@ -54,10 +54,10 @@ describe('invalidateLearningProgress', () => {
     });
   });
 
-  it('skips identifiers that were not provided', () => {
+  it('skips identifiers that were not provided', async () => {
     const { queryClient, invalidateSpy } = makeClient();
 
-    invalidateLearningProgress(queryClient, { weekId: WEEK_ID });
+    await invalidateLearningProgress(queryClient, { weekId: WEEK_ID });
 
     expect(invalidateSpy).toHaveBeenCalledTimes(3);
     expect(invalidateSpy).not.toHaveBeenCalledWith({

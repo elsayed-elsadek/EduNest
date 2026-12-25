@@ -89,7 +89,7 @@ const ProjectSubmission = ({ projectId, mentorshipId, weekId }: ProjectSubmissio
       // Clear form after successful submit
       setFile(null);
       setFileUrl('');
-      invalidateLearningProgress(queryClient, { mentorshipId, weekId });
+      await invalidateLearningProgress(queryClient, { mentorshipId, weekId });
     } catch (error) {
       logger.error('Submission error:', error);
       const err = error as AxiosError<{ errorMessages?: { error?: string } }>;
