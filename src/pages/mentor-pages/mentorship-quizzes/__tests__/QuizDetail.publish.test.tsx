@@ -5,6 +5,7 @@ const getQuizOverview = vi.fn();
 const toastError = vi.fn();
 const toastSuccess = vi.fn();
 const navigate = vi.fn();
+const mentorshipTitle = vi.fn(() => 'Frontend Engineering');
 
 vi.mock('react-router-dom', () => ({
   useParams: () => ({ id: 'm1', quizId: 'q-draft' }),
@@ -16,8 +17,15 @@ vi.mock('../../../../store/authStore', () => ({
 vi.mock('../../../../services/mentorshipsContent/quiz', () => ({
   getQuizOverview: (...a: unknown[]) => getQuizOverview(...a),
 }));
+vi.mock('../hooks/useMentorshipBreadcrumb', () => ({
+  useMentorshipBreadcrumb: () => ({ mentorshipTitle: mentorshipTitle() }),
+}));
 vi.mock('react-hot-toast', () => ({ default: { success: (...a: unknown[]) => toastSuccess(...a), error: (...a: unknown[]) => toastError(...a) } }));
-vi.mock('../../../../components/layout/Dash-layout', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
+vi.mock('../../../../components/layout/Dash-layout', () => ({
+  default: ({ children, pageTitle }: { children: React.ReactNode; pageTitle: string }) => (
+    <div data-testid="dash-layout" data-page-title={pageTitle}>{children}</div>
+  ),
+}));
 vi.mock('../../../../loadingApp/GlobalLoadingOverlay', () => ({ default: () => <div>loading</div> }));
 vi.mock('../components/EditQuizModal', () => ({ default: () => null }));
 vi.mock('../components/PublishQuizModal', () => ({ default: () => null }));
@@ -60,5 +68,21 @@ describe('QuizDetail publish action', () => {
     expect(screen.queryByText('Draft')).not.toBeInTheDocument();
     expect(screen.queryByTitle('Publish Quiz')).not.toBeInTheDocument();
     expect(screen.getByTitle('Edit Quiz')).toBeInTheDocument();
+  });
+
+  it('uses the mentorship title in the breadcrumb and keeps the quiz title', async () => {
+    getQuizOverview.mockResolvedValue(draftData);
+
+    render(<QuizDetail />);
+
+    expect(await screen.findByText('Draft Quiz')).toBeInTheDocument();
+    expect(screen.getByTestId('dash-layout')).toHaveAttribute(
+      'data-page-title',
+      'My Mentorships / Frontend Engineering / Quizzes / Draft Quiz',
+    );
+    expect(screen.getByTestId('dash-layout')).not.toHaveAttribute(
+      'data-page-title',
+      expect.stringContaining('Design Systems'),
+    );
   });
 });

@@ -6,6 +6,7 @@ import { useQuizQuestions } from './hooks/useQuizQuestions';
 import QuestionCard from './components/QuestionCard';
 import QuestionModal from './components/QuestionModal';
 import EmptyQuestionsState from './components/EmptyQuestionsState';
+import { useMentorshipBreadcrumb } from './hooks/useMentorshipBreadcrumb';
 
 const QuizQuestions: FC = () => {
     const navigate = useNavigate();
@@ -29,10 +30,13 @@ const QuizQuestions: FC = () => {
         handleSubmit,
         handleDelete
     } = useQuizQuestions();
+    const { mentorshipTitle } = useMentorshipBreadcrumb(mentorshipId);
+    const mentorshipBreadcrumb = mentorshipTitle ? ` / ${mentorshipTitle}` : '';
+    const pageTitle = `My Mentorships${mentorshipBreadcrumb} / Quizzes / Questions`;
 
     if (loading) {
         return (
-            <DashLayout pageTitle="Quiz Questions">
+            <DashLayout pageTitle={pageTitle}>
                 <div className="flex items-center justify-center h-[calc(100vh-100px)]">
                     <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
                 </div>
@@ -42,7 +46,7 @@ const QuizQuestions: FC = () => {
 
     if (error && questions.length === 0) {
         return (
-            <DashLayout pageTitle="Quiz Questions">
+            <DashLayout pageTitle={pageTitle}>
                 <div className="flex flex-col items-center justify-center h-[50vh] px-4">
                     <div className="bg-red-50 text-red-600 p-4 rounded-lg flex items-center gap-3">
                         <HelpCircle size={24} />
@@ -54,7 +58,7 @@ const QuizQuestions: FC = () => {
     }
 
     return (
-        <DashLayout pageTitle={`My Mentorships / Design Systems / Quizzes / Questions`}>
+        <DashLayout pageTitle={pageTitle}>
             <div className="px-6 py-6 max-w-7xl mx-auto space-y-6">
                 {/* Header */}
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
