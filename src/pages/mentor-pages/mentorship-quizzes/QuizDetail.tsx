@@ -11,11 +11,13 @@ import toast from 'react-hot-toast';
 import EditQuizModal from './components/EditQuizModal';
 import PublishQuizModal from './components/PublishQuizModal';
 import GlobalLoadingOverlay from '../../../loadingApp/GlobalLoadingOverlay';
+import { useMentorshipBreadcrumb } from './hooks/useMentorshipBreadcrumb';
 
 const QuizDetail: FC = () => {
     const { id: mentorshipId, quizId } = useParams<{ id: string, quizId: string }>();
     const navigate = useNavigate();
     const token = useAuthStore((s) => s.token);
+    const { mentorshipTitle } = useMentorshipBreadcrumb(mentorshipId);
 
     const [data, setData] = useState<QuizOverviewResponse | null>(null);
     const [loading, setLoading] = useState(true);
@@ -32,6 +34,8 @@ const QuizDetail: FC = () => {
 
     const [page] = useState(0);
     const size = 10;
+    const mentorshipBreadcrumb = mentorshipTitle ? ` / ${mentorshipTitle}` : '';
+    const quizBreadcrumb = `My Mentorships${mentorshipBreadcrumb} / Quizzes / ${data?.quizStatistics?.quizTitle || 'Quiz'}`;
 
     useEffect(() => {
         if (!token || !quizId) return;
@@ -56,7 +60,7 @@ const QuizDetail: FC = () => {
 
     if (loading && !data) {
         return (
-            <DashLayout pageTitle="Quiz Detail">
+            <DashLayout pageTitle={quizBreadcrumb}>
                 <div className="flex items-center justify-center h-[calc(100vh-100px)]">
                    <GlobalLoadingOverlay/>
                 </div>
@@ -66,7 +70,7 @@ const QuizDetail: FC = () => {
 
     if (error && !data) {
         return (
-            <DashLayout pageTitle="Quiz Detail">
+            <DashLayout pageTitle={quizBreadcrumb}>
                 <div className="flex flex-col items-center justify-center h-[50vh] px-4">
                     <div className="bg-red-50 text-red-600 p-4 rounded-lg flex items-center gap-3">
                         <FileText size={24} />
@@ -102,7 +106,7 @@ const QuizDetail: FC = () => {
     const passRate = totalSubmits > 0 ? Math.round((passes / totalSubmits) * 100) : 0;
 
     return (
-        <DashLayout pageTitle={`My Mentorships / Design Systems / Quizzes / ${stats?.quizTitle || 'Quiz'}`}>
+        <DashLayout pageTitle={quizBreadcrumb}>
             <div className="px-4 sm:px-6 py-6 max-w-7xl mx-auto space-y-6 bg-white rounded-xl shadow-sm border border-gray-100 min-h-[calc(100vh-120px)] w-full min-w-0 overflow-hidden">
 
                 {/* Header Section */}
