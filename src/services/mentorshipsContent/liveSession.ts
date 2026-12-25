@@ -1,6 +1,7 @@
 import api from '../api';
 import { getRequiredApiResponseKey } from '../apiResponseKeys';
 import { handleRequest } from './utils';
+import { useQuery } from '@tanstack/react-query';
 
 export interface LiveSessionTime {
     hour: number;
@@ -69,6 +70,28 @@ export const getLiveSessionById = async (sessionId: string): Promise<LiveSession
         'Session fetched successfully',
         'live session details apiResponse',
     );
+};
+
+export const liveSessionKeys = {
+    detail: (sessionId: string) => ['live-session', sessionId] as const,
+};
+
+/** Fetches the authoritative lifecycle state for a selected session. */
+export const useLiveSession = (sessionId: string | null | undefined) => {
+    const enabled = !!sessionId;
+
+    return useQuery({
+        queryKey: liveSessionKeys.detail(sessionId ?? ''),
+        queryFn: () => getLiveSessionById(sessionId as string),
+        enabled,
+        staleTime: 30 * 1000,
+        gcTime: 10 * 60 * 1000,
+        refetchOnWindowFocus: true,
+        refetchInterval: (query) => {
+            const status = query.state.data?.sessionStatus?.toUpperCase();
+            return status === 'SCHEDULED' || status === 'LIVE' ? 45 * 1000 : false;
+        },
+    });
 };
 
 /** Delete a live session by its ID */

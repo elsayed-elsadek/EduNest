@@ -35,6 +35,12 @@ const StudentMentorshipContent = () => {
   const [meetingUrl, setMeetingUrl] = useState<string>('');
   const [isJoining, setIsJoining] = useState(false);
 
+  useEffect(() => {
+    setShowIframe(false);
+    setMeetingUrl('');
+    setIsJoining(false);
+  }, [selectedItemKey]);
+
   const handleJoinSession = async (sessionId: string) => {
     setIsJoining(true);
     try {
