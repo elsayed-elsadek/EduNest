@@ -41,7 +41,7 @@ vi.mock('../../../../hooks/useTaskDetail', () => ({
     submissions: [],
     paginationMeta: { page: 0, size: 6, totalElements: 0, totalPages: 0 },
     maxPoints: 10,
-    gradedCount: 0,
+    gradedCount: 1,
     searchQuery: '',
     setSearchQuery: vi.fn(),
     statusFilter: 'ALL',
@@ -84,5 +84,14 @@ describe('TaskDetail attachments', () => {
     hookState.taskAttachmentUrl = '/uploads/task-attachment/private.pdf';
     render(<TaskDetail />);
     expect(screen.queryByTestId('external-viewer')).toBeNull();
+  });
+
+  it('renders the enrolled, submission, pending, and completed counters', () => {
+    render(<TaskDetail />);
+
+    expect(screen.getByText('Enrolled').parentElement).toHaveTextContent('1');
+    expect(screen.getByText('Submissions').parentElement).toHaveTextContent('1');
+    expect(screen.getByText('Pending').parentElement).toHaveTextContent('0');
+    expect(screen.getByText('Completed').parentElement).toHaveTextContent('1');
   });
 });
