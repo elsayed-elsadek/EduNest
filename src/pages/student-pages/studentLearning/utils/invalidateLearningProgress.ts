@@ -19,22 +19,26 @@ export interface LearningProgressScope {
 export const invalidateLearningProgress = (
   queryClient: QueryClient,
   { mentorshipId, weekId }: LearningProgressScope = {},
-): void => {
+): Promise<void[]> => {
+  const invalidations: Promise<void>[] = [];
+
   if (mentorshipId) {
-    void queryClient.invalidateQueries({
+    invalidations.push(queryClient.invalidateQueries({
       queryKey: mentorshipDetailsKeys.content(mentorshipId),
-    });
-    void queryClient.invalidateQueries({
+    }));
+    invalidations.push(queryClient.invalidateQueries({
       queryKey: mentorshipDetailsKeys.overview(mentorshipId),
-    });
+    }));
   }
 
   if (weekId) {
-    void queryClient.invalidateQueries({
+    invalidations.push(queryClient.invalidateQueries({
       queryKey: mentorshipDetailsKeys.weekContent(weekId),
-    });
+    }));
   }
 
-  void queryClient.invalidateQueries({ queryKey: LEARNING_KEYS.statsRoot });
-  void queryClient.invalidateQueries({ queryKey: LEARNING_KEYS.mentorshipsRoot });
+  invalidations.push(queryClient.invalidateQueries({ queryKey: LEARNING_KEYS.statsRoot }));
+  invalidations.push(queryClient.invalidateQueries({ queryKey: LEARNING_KEYS.mentorshipsRoot }));
+
+  return Promise.all(invalidations);
 };

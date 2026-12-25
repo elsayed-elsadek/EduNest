@@ -36,7 +36,7 @@ const mentorship = {
   difficultyLevel: 'INTERMEDIATE',
   coverImageUrl: null,
   totalPoints: 100,
-  progressPercentage: 42,
+  progressPercentage: 37,
   totalTasks: 5,
   submittedTasks: 3,
   totalQuizzes: 4,
@@ -95,7 +95,23 @@ describe('useMyLearning progress mapping', () => {
     expect(mapped.stats.quiz).toEqual({ done: 2, total: 4 });
     expect(mapped.stats.proj).toEqual({ done: 1, total: 2 });
     expect(mapped.stats.lect).toEqual({ done: null, total: 8 });
-    expect(mapped.progress).toBe(42);
+    expect(mapped.progress).toBe(37);
+  });
+
+  it('preserves each mentorship progress percentage independently', async () => {
+    getMyLearningMock.mockResolvedValue(
+      buildResponse({
+        content: [mentorship, { ...mentorship, mentorshipId: 'second-mentorship', progressPercentage: 81 }],
+      })
+    );
+
+    const { result } = renderHook(() => useMyLearning(0, 3), {
+      wrapper: makeWrapper(),
+    });
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.mentorships.map(item => item.progress)).toEqual([37, 81]);
   });
 
   it('marks lecture completion as unavailable instead of fabricating zero', async () => {

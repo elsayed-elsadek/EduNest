@@ -157,7 +157,7 @@ const QuizSubmission = ({ quizId, mentorshipId, weekId }: QuizSubmissionProps) =
           : (res.message ?? 'Quiz submitted!')
       );
       setStage('submitted');
-      invalidateLearningProgress(queryClient, { mentorshipId, weekId });
+      await invalidateLearningProgress(queryClient, { mentorshipId, weekId });
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
         const status = err.response?.status;
