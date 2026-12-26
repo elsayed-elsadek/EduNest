@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import StudentMentorshipContent from '../StudentMentorshipContent';
 import type { Week } from '../../../../types/student-role-types/studentMentorshipTypes';
@@ -125,6 +125,9 @@ const QUIZ_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const SESSION_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const TASK_ID = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 const PROJECT_ID = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+const NEW_MENTORSHIP_ID = '99999999-9999-4999-8999-999999999999';
+const NEW_WEEK_ID = '88888888-8888-4888-8888-888888888888';
+const NEW_LECTURE_ID = '77777777-7777-4777-8777-777777777777';
 
 const PLACEHOLDER = 'Please select a lesson to begin.';
 
@@ -194,21 +197,23 @@ const setMentorshipResult = (result: { data?: unknown; isLoading?: boolean }) =>
   } as unknown as ReturnType<typeof useMentorshipContent>);
 };
 
-const renderPage = (state?: LocationState) =>
-  render(
-    <MemoryRouter
-      initialEntries={[
-        { pathname: `/student/learning/${MENTORSHIP_ID}`, state },
-      ]}
-    >
-      <Routes>
-        <Route
-          path="/student/learning/:mentorshipId"
-          element={<StudentMentorshipContent />}
-        />
-      </Routes>
-    </MemoryRouter>,
-  );
+const pageElement = (state?: LocationState, id = MENTORSHIP_ID) => (
+  <MemoryRouter
+    initialEntries={[
+      { pathname: `/student/learning/${id}`, state },
+    ]}
+  >
+    <Routes>
+      <Route
+        path="/student/learning/:mentorshipId"
+        element={<StudentMentorshipContent />}
+      />
+    </Routes>
+  </MemoryRouter>
+);
+
+const renderPage = (state?: LocationState, id = MENTORSHIP_ID) =>
+  render(pageElement(state, id));
 
 const weekHeader = (title: string) =>
   screen.getByRole('button', { name: new RegExp(`^${title}`) });
@@ -281,6 +286,137 @@ describe('StudentMentorshipContent UUID item selection', () => {
       WEEK_1_ID,
     );
     expect(screen.queryByText(PLACEHOLDER)).not.toBeInTheDocument();
+  });
+
+  it('preserves a sidebar-selected quiz after the weeks query refetches', async () => {
+    const user = userEvent.setup({ delay: null });
+    setMentorshipResult({ data: { weeks: buildWeeks() } });
+    const view = renderPage();
+
+    await user.click(itemButton('Quiz One'));
+    expect(await screen.findByTestId('quiz-renderer')).toHaveAttribute('data-id', QUIZ_ID);
+
+    setMentorshipResult({
+      data: {
+        weeks: buildWeeks().map((week) => ({
+          ...week,
+          items: week.items.map((item) =>
+            item.id === QUIZ_ID ? { ...item, completed: true } : item,
+          ),
+        })),
+      },
+    });
+    view.rerender(pageElement());
+
+    expect(screen.getByTestId('quiz-renderer')).toHaveAttribute('data-id', QUIZ_ID);
+    expect(screen.getByTestId('quiz-renderer')).toHaveAttribute('data-week-id', WEEK_1_ID);
+  });
+
+  it('preserves a sidebar-selected task after the weeks query refetches', async () => {
+    const user = userEvent.setup({ delay: null });
+    setMentorshipResult({ data: { weeks: buildWeeks() } });
+    const view = renderPage();
+
+    await user.click(weekHeader('Week 2'));
+    await user.click(itemButton('Task One'));
+    expect(await screen.findByTestId('assignment-renderer')).toHaveAttribute('data-id', TASK_ID);
+
+    setMentorshipResult({ data: { weeks: buildWeeks() } });
+    view.rerender(pageElement());
+
+    expect(screen.getByTestId('assignment-renderer')).toHaveAttribute('data-id', TASK_ID);
+  });
+
+  it('preserves a sidebar-selected project after the weeks query refetches', async () => {
+    const user = userEvent.setup({ delay: null });
+    setMentorshipResult({ data: { weeks: buildWeeks() } });
+    const view = renderPage();
+
+    await user.click(weekHeader('Week 2'));
+    await user.click(itemButton('Project One'));
+    expect(await screen.findByTestId('project-renderer')).toHaveAttribute('data-id', PROJECT_ID);
+
+    setMentorshipResult({ data: { weeks: buildWeeks() } });
+    view.rerender(pageElement());
+
+    expect(screen.getByTestId('project-renderer')).toHaveAttribute('data-id', PROJECT_ID);
+  });
+
+  it('falls back when the currently selected item is removed after refetch', async () => {
+    const user = userEvent.setup({ delay: null });
+    setMentorshipResult({ data: { weeks: buildWeeks() } });
+    const view = renderPage();
+
+    await user.click(itemButton('Quiz One'));
+    expect(await screen.findByTestId('quiz-renderer')).toBeInTheDocument();
+
+    setMentorshipResult({
+      data: {
+        weeks: [{ ...buildWeeks()[0], items: [buildWeeks()[0].items[0]] }, buildWeeks()[1]],
+      },
+    });
+    view.rerender(pageElement());
+
+    expect(await screen.findByTestId('lecture-renderer')).toHaveAttribute('data-id', LECTURE_ID);
+  });
+
+  it('keeps identical item IDs in different weeks distinguishable', async () => {
+    const weeks = buildWeeks();
+    weeks[1].items.push({
+      type: 'QUIZ',
+      id: QUIZ_ID,
+      title: 'Quiz One in Week 2',
+      createdAt: '2026-01-02 10:00:00',
+      completed: false,
+    });
+    setMentorshipResult({ data: { weeks } });
+
+    renderPage({ weekId: WEEK_2_ID, itemId: QUIZ_ID });
+
+    expect(await screen.findByTestId('quiz-renderer')).toHaveAttribute('data-id', QUIZ_ID);
+    expect(screen.getByTestId('quiz-renderer')).toHaveAttribute('data-week-id', WEEK_2_ID);
+    expect(screen.getAllByText('Quiz One in Week 2').length).toBeGreaterThan(0);
+  });
+
+  it('initializes the new mentorship selection when the mentorship changes', async () => {
+    const user = userEvent.setup({ delay: null });
+    const newWeeks: Week[] = [{
+      weekId: NEW_WEEK_ID,
+      weekTitle: 'New Week',
+      items: [{
+        type: 'LECTURE',
+        id: NEW_LECTURE_ID,
+        title: 'New Lecture',
+        createdAt: '2026-01-03 10:00:00',
+        completed: false,
+      }],
+    }];
+
+    mockedUseMentorshipContent.mockImplementation((id) => ({
+      data: { weeks: id === NEW_MENTORSHIP_ID ? newWeeks : buildWeeks() },
+      isLoading: false,
+    } as unknown as ReturnType<typeof useMentorshipContent>));
+
+    const SwitchMentorship = () => {
+      const navigate = useNavigate();
+      return <button onClick={() => navigate(`/student/learning/${NEW_MENTORSHIP_ID}`)}>Switch mentorship</button>;
+    };
+
+    render(
+      <MemoryRouter initialEntries={[`/student/learning/${MENTORSHIP_ID}`]}>
+        <Routes>
+          <Route
+            path="/student/learning/:mentorshipId"
+            element={<><SwitchMentorship /><StudentMentorshipContent /></>}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Switch mentorship' }));
+
+    expect(await screen.findByTestId('lecture-renderer')).toHaveAttribute('data-id', NEW_LECTURE_ID);
+    expect(screen.getAllByText('New Lecture').length).toBeGreaterThan(0);
   });
 
   it('opens a live session with the exact UUID', async () => {
