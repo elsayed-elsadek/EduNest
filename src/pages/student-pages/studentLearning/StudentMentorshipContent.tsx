@@ -89,6 +89,24 @@ const StudentMentorshipContent = () => {
   useEffect(() => {
     if (weeks.length === 0) return;
 
+    const selectedWeek = selectedItemKey
+      ? weeks.find((week) =>
+          week.items.some(
+            (item) => buildItemKey(week.weekId, item.type, item.id) === selectedItemKey,
+          ),
+        )
+      : undefined;
+
+    // Keep a sidebar selection stable when the content query refreshes. The
+    // selection is only replaced when the item no longer exists in this
+    // mentorship's current weeks.
+    if (selectedWeek) {
+      if (selectedWeekId !== selectedWeek.weekId) {
+        setSelectedWeekId(selectedWeek.weekId);
+      }
+      return;
+    }
+
     const initializeFromLocationState = () => {
       if (locationState?.itemKey) {
         const parsedKey = parseItemKey(locationState.itemKey);
@@ -150,7 +168,7 @@ const StudentMentorshipContent = () => {
       setSelectedWeekId(weeks[0].weekId);
       setSelectedItemKey(weeks[0].items[0] ? buildItemKey(weeks[0].weekId, weeks[0].items[0].type, weeks[0].items[0].id) : null);
     }
-  }, [weeks, locationState?.itemKey, locationState?.weekId, locationState?.itemId]);
+  }, [weeks, selectedItemKey, selectedWeekId, locationState?.itemKey, locationState?.weekId, locationState?.itemId]);
 
   useEffect(() => {
     if (!selectedItemKey) return;
