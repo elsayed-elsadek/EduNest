@@ -131,7 +131,7 @@ const StudentSettings: FC = () => {
                 icon={<Lock className="w-5 h-5 text-[#0c2d48]" />}
                 tagLabel="Master Password"
                 mainValue="••••••••••"
-                description="Last updated 45 days ago. We recommend regular rotation."
+                description="We recommend regular rotation."
                 actionLabel="Request Password Reset"
                 onAction={() => { clear(); setModal('password'); }}
               />
